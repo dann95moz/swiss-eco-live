@@ -42,3 +42,9 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Python pipeline
+pipeline/.venv/
+pipeline/.pytest_cache/
+pipeline/**/__pycache__/
+pipeline/*.egg-info/

@@ -20,131 +20,238 @@
     </div>
 
     <div class="inspector-body">
-      @switch (store.identifyStatus()) {
-        @case ('loading') {
-          <div class="inspector-state">
-            <p>Querying geo.admin.ch…</p>
-            <progress class="inspector-progress" aria-label="Loading feature details"></progress>
+      @if (store.selectedStation(); as station) {
+        <article class="feature-card">
+          <div class="card-head">
+            <span class="card-tag">
+              {{ station.source === 'bafu' ? 'BAFU Hydro' : 'MeteoSwiss' }}
+            </span>
+            <span class="card-class">
+              {{ store.dataFreshness() === 'live' && station.source === 'meteoswiss' ? 'LIVE 10m' : 'SNAPSHOT' }}
+              · {{ station.stationId }}
+            </span>
           </div>
-        }
-        @case ('error') {
-          <p class="inspector-state inspector-error" role="alert">
-            {{ store.identifyError() ?? 'Unable to inspect this location.' }}
-          </p>
-        }
-        @case ('empty') {
-          <p class="inspector-state">
-            @if (store.activeQueryableLayerIds().length === 0) {
-              Enable a federal overlay (e.g. Roof Solar Potential, BLN Landscapes, Swiss Parks, or Forest Reserves) to inspect features.
-            } @else {
-              No queryable feature found at this point. Zoom closer to a rooftop or click inside a highlighted area.
-            }
-          </p>
-        }
-        @case ('loaded') {
-          @for (card of store.identifyFeatures(); track $index) {
-            @switch (card.kind) {
-              @case ('solar') {
-                <article class="feature-card">
-                  <div class="card-head">
-                    <span class="card-tag">BFE Solar</span>
-                    <span class="card-class">Class {{ card.suitabilityClass ?? '—' }} · {{ card.suitabilityLabel }}</span>
-                  </div>
-                  <h3 class="card-title">{{ card.layerName }}</h3>
-                  <dl class="metric-grid">
-                    <div>
-                      <dt>Potential</dt>
-                      <dd>{{ formatNumber(card.electricityKwhYr) }} kWh/yr</dd>
-                    </div>
-                    <div>
-                      <dt>Irradiance</dt>
-                      <dd>{{ formatNumber(card.radiationKwhM2Yr) }} kWh/m²·yr</dd>
-                    </div>
-                    <div>
-                      <dt>Roof area</dt>
-                      <dd>{{ formatNumber(card.areaM2, 1) }} m²</dd>
-                    </div>
-                    <div>
-                      <dt>Tilt / Azimuth</dt>
-                      <dd>{{ formatNumber(card.tiltDeg) }}° / {{ formatNumber(card.azimuthDeg) }}°</dd>
-                    </div>
-                    <div>
-                      <dt>EGID</dt>
-                      <dd>{{ card.gwrEgid ?? '—' }}</dd>
-                    </div>
-                    <div>
-                      <dt>Building ID</dt>
-                      <dd>{{ card.buildingId ?? '—' }}</dd>
-                    </div>
-                  </dl>
-                </article>
-              }
-              @case ('bln') {
-                <article class="feature-card">
-                  <div class="card-head">
-                    <span class="card-tag">BAFU BLN</span>
-                    <span class="card-class">#{{ card.objectNumber ?? '—' }}</span>
-                  </div>
-                  <h3 class="card-title">{{ card.name }}</h3>
-                  <dl class="metric-grid">
-                    <div>
-                      <dt>Area</dt>
-                      <dd>{{ formatNumber(card.areaHa, 1) }} ha</dd>
-                    </div>
-                    <div>
-                      <dt>Object ID</dt>
-                      <dd>{{ card.objectNumber ?? '—' }}</dd>
-                    </div>
-                  </dl>
-                  @if (card.sheetUrl; as url) {
-                    <a
-                      class="card-link"
-                      [href]="url"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Official BLN fact sheet (PDF)
-                    </a>
+          <h3 class="card-title">{{ station.stationName }}</h3>
+
+          @if (station.source === 'meteoswiss') {
+            <dl class="metric-grid">
+              <div>
+                <dt>Air Temp</dt>
+                <dd>{{ station.tempC !== null ? formatNumber(station.tempC, 1) + ' °C' : '—' }}</dd>
+              </div>
+              <div>
+                <dt>Thermal Anomaly</dt>
+                <dd>
+                  {{
+                    station.tempAnomalyC !== null
+                      ? (station.tempAnomalyC >= 0 ? '+' : '') + formatNumber(station.tempAnomalyC, 2) + ' °C'
+                      : '—'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>Humidity</dt>
+                <dd>{{ station.humidityPct !== null ? formatNumber(station.humidityPct, 1) + ' %' : '—' }}</dd>
+              </div>
+              <div>
+                <dt>Dew Point</dt>
+                <dd>
+                  {{ station.dewPointC !== null ? formatNumber(station.dewPointC, 1) + ' °C' : '—' }}
+                  @if (station.fogRisk) {
+                    <span class="fog-inline">· Fog risk</span>
                   }
-                </article>
+                </dd>
+              </div>
+              <div>
+                <dt>Solar Radiation</dt>
+                <dd>{{ station.solarWm2 !== null ? formatNumber(station.solarWm2, 0) + ' W/m²' : '—' }}</dd>
+              </div>
+              <div>
+                <dt>Wind Speed</dt>
+                <dd>{{ station.windKmh !== null ? formatNumber(station.windKmh, 1) + ' km/h' : '—' }}</dd>
+              </div>
+              <div>
+                <dt>Precipitation</dt>
+                <dd>{{ station.precipMm !== null ? formatNumber(station.precipMm, 1) + ' mm' : '—' }}</dd>
+              </div>
+              <div>
+                <dt>Altitude</dt>
+                <dd>{{ station.altitudeM !== null ? formatNumber(station.altitudeM, 0) + ' m' : '—' }}</dd>
+              </div>
+            </dl>
+          } @else {
+            <dl class="metric-grid">
+              <div>
+                <dt>Water Body</dt>
+                <dd>{{ station.waterBodyType ?? '—' }}</dd>
+              </div>
+              <div>
+                <dt>Quantile Class</dt>
+                <dd>{{ station.hydroQuantClass ?? '—' }}</dd>
+              </div>
+            </dl>
+            @if (station.hydroUrl; as hydroUrl) {
+              <a
+                class="card-link"
+                [href]="hydroUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Live hydro data (hydrodaten.admin.ch)
+              </a>
+            }
+          }
+
+          <div class="spatial-box">
+            <p class="spatial-title">Python EPSG:2056 BLN Spatial Join</p>
+            <dl class="metric-grid">
+              <div>
+                <dt>Inside BLN</dt>
+                <dd>{{ station.inBlnZone ? 'Yes' : 'No' }}</dd>
+              </div>
+              <div>
+                <dt>Distance to BLN</dt>
+                <dd>
+                  {{
+                    station.distanceToBlnM !== null
+                      ? formatNumber(station.distanceToBlnM / 1000, 2) + ' km'
+                      : '—'
+                  }}
+                </dd>
+              </div>
+            </dl>
+            @if (station.nearestBlnName) {
+              <p class="spatial-name">{{ station.nearestBlnName }}</p>
+            }
+          </div>
+        </article>
+      } @else {
+        @switch (store.identifyStatus()) {
+          @case ('loading') {
+            <div class="inspector-state">
+              <p>Querying geo.admin.ch…</p>
+              <progress class="inspector-progress" aria-label="Loading feature details"></progress>
+            </div>
+          }
+          @case ('error') {
+            <p class="inspector-state inspector-error" role="alert">
+              {{ store.identifyError() ?? 'Unable to inspect this location.' }}
+            </p>
+          }
+          @case ('empty') {
+            <p class="inspector-state">
+              @if (store.activeQueryableLayerIds().length === 0) {
+                Enable a federal overlay (e.g. Roof Solar Potential, BLN Landscapes, Swiss Parks, or Forest Reserves) to inspect features.
+              } @else {
+                No queryable feature found at this point. Zoom closer to a rooftop or click inside a highlighted area.
               }
-              @case ('park') {
-                <article class="feature-card">
-                  <div class="card-head">
-                    <span class="card-tag">BAFU Park</span>
-                    <span class="card-class">{{ card.category }}</span>
-                  </div>
-                  <h3 class="card-title">{{ card.name }}</h3>
-                  <dl class="metric-grid">
-                    <div>
-                      <dt>Area</dt>
-                      <dd>{{ formatNumber(card.areaKm2, 1) }} km²</dd>
+            </p>
+          }
+          @case ('loaded') {
+            @for (card of store.identifyFeatures(); track $index) {
+              @switch (card.kind) {
+                @case ('solar') {
+                  <article class="feature-card">
+                    <div class="card-head">
+                      <span class="card-tag">BFE Solar</span>
+                      <span class="card-class">Class {{ card.suitabilityClass ?? '—' }} · {{ card.suitabilityLabel }}</span>
                     </div>
-                    <div>
-                      <dt>Object ID</dt>
-                      <dd>{{ card.objectNumber ?? '—' }}</dd>
+                    <h3 class="card-title">{{ card.layerName }}</h3>
+                    <dl class="metric-grid">
+                      <div>
+                        <dt>Potential</dt>
+                        <dd>{{ formatNumber(card.electricityKwhYr) }} kWh/yr</dd>
+                      </div>
+                      <div>
+                        <dt>Irradiance</dt>
+                        <dd>{{ formatNumber(card.radiationKwhM2Yr) }} kWh/m²·yr</dd>
+                      </div>
+                      <div>
+                        <dt>Roof area</dt>
+                        <dd>{{ formatNumber(card.areaM2, 1) }} m²</dd>
+                      </div>
+                      <div>
+                        <dt>Tilt / Azimuth</dt>
+                        <dd>{{ formatNumber(card.tiltDeg) }}° / {{ formatNumber(card.azimuthDeg) }}°</dd>
+                      </div>
+                      <div>
+                        <dt>EGID</dt>
+                        <dd>{{ card.gwrEgid ?? '—' }}</dd>
+                      </div>
+                      <div>
+                        <dt>Building ID</dt>
+                        <dd>{{ card.buildingId ?? '—' }}</dd>
+                      </div>
+                    </dl>
+                  </article>
+                }
+                @case ('bln') {
+                  <article class="feature-card">
+                    <div class="card-head">
+                      <span class="card-tag">BAFU BLN</span>
+                      <span class="card-class">#{{ card.objectNumber ?? '—' }}</span>
                     </div>
-                  </dl>
-                </article>
-              }
-              @case ('forest') {
-                <article class="feature-card">
-                  <div class="card-head">
-                    <span class="card-tag">BAFU Forest</span>
-                    <span class="card-class">{{ card.objectNumber }}</span>
-                  </div>
-                  <h3 class="card-title">{{ card.name }}</h3>
-                  <dl class="metric-grid">
-                    <div>
-                      <dt>Total area</dt>
-                      <dd>{{ formatNumber(card.areaHa, 1) }} ha</dd>
+                    <h3 class="card-title">{{ card.name }}</h3>
+                    <dl class="metric-grid">
+                      <div>
+                        <dt>Area</dt>
+                        <dd>{{ formatNumber(card.areaHa, 1) }} ha</dd>
+                      </div>
+                      <div>
+                        <dt>Object ID</dt>
+                        <dd>{{ card.objectNumber ?? '—' }}</dd>
+                      </div>
+                    </dl>
+                    @if (card.sheetUrl; as url) {
+                      <a
+                        class="card-link"
+                        [href]="url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Official BLN fact sheet (PDF)
+                      </a>
+                    }
+                  </article>
+                }
+                @case ('park') {
+                  <article class="feature-card">
+                    <div class="card-head">
+                      <span class="card-tag">BAFU Park</span>
+                      <span class="card-class">{{ card.category }}</span>
                     </div>
-                    <div>
-                      <dt>MCPFE Class</dt>
-                      <dd>{{ card.mcpfeClass }}</dd>
+                    <h3 class="card-title">{{ card.name }}</h3>
+                    <dl class="metric-grid">
+                      <div>
+                        <dt>Area</dt>
+                        <dd>{{ formatNumber(card.areaKm2, 1) }} km²</dd>
+                      </div>
+                      <div>
+                        <dt>Object ID</dt>
+                        <dd>{{ card.objectNumber ?? '—' }}</dd>
+                      </div>
+                    </dl>
+                  </article>
+                }
+                @case ('forest') {
+                  <article class="feature-card">
+                    <div class="card-head">
+                      <span class="card-tag">BAFU Forest</span>
+                      <span class="card-class">{{ card.objectNumber }}</span>
                     </div>
-                  </dl>
-                </article>
+                    <h3 class="card-title">{{ card.name }}</h3>
+                    <dl class="metric-grid">
+                      <div>
+                        <dt>Total area</dt>
+                        <dd>{{ formatNumber(card.areaHa, 1) }} ha</dd>
+                      </div>
+                      <div>
+                        <dt>MCPFE Class</dt>
+                        <dd>{{ card.mcpfeClass }}</dd>
+                      </div>
+                    </dl>
+                  </article>
+                }
               }
             }
           }

@@ -1,0 +1,40 @@
+@if (store.regionalKpis(); as kpis) {
+  <section class="kpi-bar" aria-label="Swiss environmental summary">
+    <span
+      class="freshness-pill"
+      [class.is-live]="store.dataFreshness() === 'live'"
+      data-testid="freshness-badge"
+    >
+      {{ store.dataFreshness() === 'live' ? 'LIVE' : 'SNAPSHOT' }} · {{ formattedTime() }}
+    </span>
+
+    <span class="kpi-divider" aria-hidden="true"></span>
+
+    <span class="kpi-item">
+      <span class="kpi-label">{{ kpis.neuchatelRegion.nearestStationId ?? 'NEU' }}</span>
+      <span class="kpi-value">{{ formatTemp(kpis.neuchatelRegion.tempC) }}</span>
+      @if (kpis.neuchatelRegion.humidityPct !== null) {
+        <span class="kpi-sub">{{ kpis.neuchatelRegion.humidityPct.toFixed(0) }}% RH</span>
+      }
+      @if (kpis.neuchatelRegion.fogRisk) {
+        <span class="fog-badge">Fog risk</span>
+      }
+    </span>
+
+    <span class="kpi-divider" aria-hidden="true"></span>
+
+    <span class="kpi-item">
+      <span class="kpi-label">CH</span>
+      <span class="kpi-value">
+        {{ formatTemp(kpis.national.tempMinC) }} – {{ formatTemp(kpis.national.tempMaxC) }}
+      </span>
+    </span>
+
+    <span class="kpi-divider" aria-hidden="true"></span>
+
+    <span class="kpi-item">
+      <span class="kpi-label">BLN</span>
+      <span class="kpi-value">{{ kpis.national.stationsInBlnCount }} st.</span>
+    </span>
+  </section>
+}

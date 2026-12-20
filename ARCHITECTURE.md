@@ -121,7 +121,9 @@ Updated every 10 minutes (`{lang}` = `fr` or `en`):
 | Air Temperature 10-min | `152` SwissMetNet stations | `https://data.geo.admin.ch/ch.meteoschweiz.messwerte-lufttemperatur-10min/ch.meteoschweiz.messwerte-lufttemperatur-10min_{lang}.json` |
 | Global Solar Radiation 10-min | SwissMetNet | `https://data.geo.admin.ch/ch.meteoschweiz.messwerte-globalstrahlung-10min/ch.meteoschweiz.messwerte-globalstrahlung-10min_{lang}.json` |
 | Precipitation 10-min | SwissMetNet | `https://data.geo.admin.ch/ch.meteoschweiz.messwerte-niederschlag-10min/ch.meteoschweiz.messwerte-niederschlag-10min_{lang}.json` |
-| River & Lake Water Temp | `80` FOEN/BAFU stations | `https://data.geo.admin.ch/ch.bafu.hydroweb-messstationen_temperatur/ch.bafu.hydroweb-messstationen_temperatur_{lang}.json` |
+| Wind Speed 10-min | SwissMetNet | `https://data.geo.admin.ch/ch.meteoschweiz.messwerte-windgeschwindigkeit-kmh-10min/ch.meteoschweiz.messwerte-windgeschwindigkeit-kmh-10min_{lang}.json` |
+| Relative Humidity 10-min | SwissMetNet | `https://data.geo.admin.ch/ch.meteoschweiz.messwerte-luftfeuchtigkeit-10min/ch.meteoschweiz.messwerte-luftfeuchtigkeit-10min_{lang}.json` |
+| River & Lake Water Stations | `80` FOEN/BAFU stations (`quant-class`, `w-typ`, `hydrodaten.admin.ch` link) | `https://data.geo.admin.ch/ch.bafu.hydroweb-messstationen_temperatur/ch.bafu.hydroweb-messstationen_temperatur_{lang}.json` |
 
 ### 3.5 Geocoding & Click-to-Identify (`api3.geo.admin.ch`)
 - **`SearchServer`:**
@@ -146,6 +148,7 @@ Updated every 10 minutes (`{lang}` = `fr` or `en`):
 2. **`binary/octet-stream` MIME type:** `data.geo.admin.ch` S3 objects serve JSON with `content-type: binary/octet-stream`. Fetch with `responseType: 'text'` and parse via `JSON.parse` + runtime schema validation rather than trusting `Content-Type` headers.
 3. **Untrusted HTML in `properties.description`:** MeteoSwiss and BAFU GeoJSON features embed raw HTML tables in `properties.description`. **Never** bind `description` to `[innerHTML]`; extract and render only strictly typed scalar properties.
 4. **Excluded unavailable feed:** `ch.bafu.nabelstationen` JSON on S3 returns HTTP **`403 Forbidden`** and is intentionally excluded until an official CORS-accessible endpoint is published.
+5. **MeteoSwiss sentinel missing values (`99999.0`):** offline/faulty sensors emit `99999.0` instead of `null` (observed live on stations such as `TIT`, `CRM`, `HLL`, `SUS`, `VSBRI`). Both `pipeline/metrics.py` and `TelemetryService` reject `|value| >= 9990` and enforce physical bounds per metric.
 
 ---
 
@@ -200,14 +203,16 @@ pipeline/
 ```
 
 ### 5.2 Exact Transformations (All Metric Operations in `EPSG:2056`)
-1. **Multi-feed fusion by `station_id`:** merges MeteoSwiss air temperature, global solar radiation, and precipitation into unified station records alongside BAFU river/lake water temperature stations (`source: 'meteoswiss' | 'bafu'`).
-2. **Spatial join (`GeoPandas.sjoin_nearest`):** joins stations against BAFU BLN protected landscape polygons in meters (`EPSG:2056`) to derive:
+1. **Multi-feed fusion by `station_id`:** merges 5 MeteoSwiss 10-min feeds (air temp, global solar radiation, precipitation, wind speed, relative humidity) into unified station records alongside BAFU river/lake stations (`source: 'meteoswiss' | 'bafu'`, water-body type, quantile class, and validated `https://www.hydrodaten.admin.ch/en/{id}.html` link).
+2. **Dew point & fog risk (Magnus-Tetens):** derives `dew_point_c` from air temperature and relative humidity, flagging `fog_risk: true` when `temp_c - dew_point_c <= 2.0 °C` (recomputed client-side on live 10-min merges as well).
+3. **Spatial join (`GeoPandas.sjoin_nearest`):** joins stations against BAFU BLN protected landscape polygons in meters (`EPSG:2056`) to derive:
    - `in_bln_zone: boolean`
+   - `nearest_bln_id: string | null`
    - `nearest_bln_name: string | null`
    - `distance_to_bln_m: number`
-3. **Environmental lapse-rate thermal anomaly:** compares observed 2 m air temperature against a standard `-0.65 °C / 100 m` elevation baseline fitted to the current network median reference, outputting `temp_anomaly_c` to highlight valley cold-air pools, winter inversions, and Foehn events.
-4. **Geometry simplification:** runs `shapely.simplify(tolerance=150, preserve_topology=True)` on BLN polygons and writes `public/data/bln-simplified.geojson` (target **`< 400 KB`**).
-5. **Regional KPIs:** computes national and Romandy/Neuchâtel aggregates into `public/data/regional-kpis.json` with `generated_at_utc`.
+4. **Environmental lapse-rate thermal anomaly:** compares observed 2 m air temperature against a standard `-0.65 °C / 100 m` elevation baseline fitted to the current network median reference, outputting `temp_anomaly_c` to highlight valley cold-air pools, winter inversions, and Foehn events.
+5. **Geometry simplification:** runs `shapely.simplify(tolerance=200, preserve_topology=True)` on BLN polygons and writes `public/data/bln-simplified.geojson` (`173 KB`, well under the **`400 KB`** target).
+6. **Regional KPIs:** computes national and Romandy/Neuchâtel aggregates into `public/data/regional-kpis.json` with `generated_at_utc`.
 
 ### 5.3 Output Contracts (`public/data/`)
 

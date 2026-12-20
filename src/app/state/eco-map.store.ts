@@ -1,5 +1,12 @@
 import { computed, Injectable, signal } from '@angular/core';
 import type { IdentifyFeatureCard, SearchSuggestion } from '../core/data/geoadmin.service';
+import type {
+  DataFreshness,
+  RegionalKpis,
+  StationTelemetry,
+  TelemetryBundle,
+  TelemetryMetric,
+} from '../core/data/telemetry.service';
 import { formatLv95, formatWgs84 } from '../core/gis/lv95-projection';
 import {
   BASEMAPS,
@@ -54,6 +61,14 @@ export class EcoMapStore {
   readonly layersPanelOpen = signal<boolean>(
     typeof window === 'undefined' ? true : window.innerWidth >= 768,
   );
+
+  readonly telemetryStations = signal<readonly StationTelemetry[]>([]);
+  readonly regionalKpis = signal<RegionalKpis | null>(null);
+  readonly telemetryVisible = signal<boolean>(true);
+  readonly activeMetric = signal<TelemetryMetric>('temp');
+  readonly dataFreshness = signal<DataFreshness>('snapshot');
+  readonly telemetryTimestamp = signal<string | null>(null);
+  readonly selectedStation = signal<StationTelemetry | null>(null);
 
   readonly inspectorOpen = signal<boolean>(false);
   readonly identifyStatus = signal<IdentifyStatus>('idle');
@@ -151,8 +166,40 @@ export class EcoMapStore {
     this.layersPanelOpen.update((open) => !open);
   }
 
+  setTelemetryBundle(bundle: TelemetryBundle): void {
+    this.telemetryStations.set(bundle.stations);
+    this.regionalKpis.set(bundle.kpis);
+    this.dataFreshness.set(bundle.freshness);
+    this.telemetryTimestamp.set(bundle.timestampUtc);
+  }
+
+  toggleTelemetryVisible(): void {
+    this.telemetryVisible.update((visible) => !visible);
+    this.statusAnnouncement.set(
+      `Live stations ${this.telemetryVisible() ? 'shown' : 'hidden'}`,
+    );
+  }
+
+  setActiveMetric(metric: TelemetryMetric): void {
+    this.activeMetric.set(metric);
+    this.telemetryVisible.set(true);
+    this.statusAnnouncement.set(`Station metric set to ${metric}`);
+  }
+
+  selectStation(station: StationTelemetry, coords: CursorCoordinates): void {
+    this.pinCoord.set([...station.coordLv95]);
+    this.selectedStation.set(station);
+    this.identifyCoords.set(coords);
+    this.identifyFeatures.set([]);
+    this.identifyError.set(null);
+    this.identifyStatus.set('loaded');
+    this.inspectorOpen.set(true);
+    this.statusAnnouncement.set(`Selected station ${station.stationName}`);
+  }
+
   startIdentify(coords: CursorCoordinates): void {
     this.pinCoord.set([coords.e, coords.n]);
+    this.selectedStation.set(null);
     this.identifyCoords.set(coords);
     this.identifyFeatures.set([]);
     this.identifyError.set(null);

@@ -53,6 +53,18 @@
   pointer-events: auto;
 }
 
+.app-overlay-bottom-start {
+  position: absolute;
+  inset-block-end: 0.75rem;
+  inset-inline-start: 7.5rem;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.app-overlay-bottom-start > * {
+  pointer-events: auto;
+}
+
 .brand-pill {
   display: inline-flex;
   align-items: safe center;
@@ -134,11 +146,21 @@
   .app-overlay-left {
     inset-block-start: 8rem;
   }
+
+  .app-overlay-bottom-start {
+    inset-inline-start: 0.75rem;
+    inset-block-end: 3.5rem;
+  }
 }
 
 @media (max-width: 640px) {
   .app-overlay-left {
     inset-block-start: 10.5rem;
+  }
+
+  .app-overlay-bottom-start {
+    inset-inline-start: 0.75rem;
+    inset-block-end: 6.25rem;
   }
 
   .coord-bar {

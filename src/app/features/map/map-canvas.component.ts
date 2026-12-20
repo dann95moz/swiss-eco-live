@@ -11,6 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, of, Subject, switchMap } from 'rxjs';
 import { GeoAdminService } from '../../core/data/geoadmin.service';
+import { TelemetryService } from '../../core/data/telemetry.service';
 import { EcoMapStore } from '../../state/eco-map.store';
 import { type MapClickContext, MapEngineService } from './map-engine.service';
 
@@ -24,6 +25,7 @@ export class MapCanvasComponent {
   private readonly store = inject(EcoMapStore);
   private readonly engine = inject(MapEngineService);
   private readonly geoAdmin = inject(GeoAdminService);
+  private readonly telemetry = inject(TelemetryService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly mapHost = viewChild.required<ElementRef<HTMLDivElement>>('mapHost');
   private readonly mapClicks$ = new Subject<MapClickContext>();
@@ -78,7 +80,15 @@ export class MapCanvasComponent {
         (zoom) => this.store.updateZoom(zoom),
         this.store.overlayStates(),
         (context) => this.mapClicks$.next(context),
+        (station, coords) => this.store.selectStation(station, coords),
       );
+
+      this.telemetry
+        .loadTelemetry()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((bundle) => {
+          this.store.setTelemetryBundle(bundle);
+        });
     });
 
     effect(() => {
@@ -87,6 +97,14 @@ export class MapCanvasComponent {
 
     effect(() => {
       this.engine.syncOverlays(this.store.overlayStates());
+    });
+
+    effect(() => {
+      this.engine.setTelemetryStations(
+        this.store.telemetryStations(),
+        this.store.activeMetric(),
+        this.store.telemetryVisible(),
+      );
     });
 
     effect(() => {

@@ -6,7 +6,9 @@
     aria-controls="layer-panel-body"
     (click)="store.toggleLayersPanel()"
   >
-    <span class="panel-toggle-title">Layers ({{ store.activeOverlayCount() }})</span>
+    <span class="panel-toggle-title">
+      Layers ({{ store.activeOverlayCount() + (store.telemetryVisible() ? 1 : 0) }})
+    </span>
     <span class="panel-toggle-icon" aria-hidden="true">
       {{ store.layersPanelOpen() ? '−' : '+' }}
     </span>
@@ -14,7 +16,39 @@
 
   @if (store.layersPanelOpen()) {
     <div id="layer-panel-body" class="panel-body">
-      <p class="panel-hint">Click any roof or protected zone on the map to inspect details.</p>
+      <div class="layer-item">
+        <div class="layer-row">
+          <label class="layer-label" for="layer-telemetry-stations">
+            <input
+              type="checkbox"
+              class="layer-checkbox"
+              id="layer-telemetry-stations"
+              [checked]="store.telemetryVisible()"
+              (change)="store.toggleTelemetryVisible()"
+            />
+            <span>Live Stations</span>
+          </label>
+          <span class="source-badge">10m / BLN</span>
+        </div>
+
+        @if (store.telemetryVisible()) {
+          <div class="metric-pills" role="group" aria-label="Station telemetry metric">
+            @for (metric of metrics; track metric.id) {
+              <button
+                type="button"
+                class="metric-pill"
+                [attr.aria-pressed]="store.activeMetric() === metric.id"
+                [attr.title]="metric.label"
+                (click)="store.setActiveMetric(metric.id)"
+              >
+                {{ metric.shortLabel }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <p class="panel-hint">Click any station, roof, or protected zone to inspect details.</p>
 
       @for (layer of overlays; track layer.id) {
         @let state = store.overlayStates()[layer.id];
