@@ -1,12 +1,15 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { MapCanvasComponent } from './features/map/map-canvas.component';
+import { MapToolbarComponent } from './features/map/map-toolbar.component';
+import { EcoMapStore } from './state/eco-map.store';
 
 @Component({
-  imports: [RouterOutlet],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MapCanvasComponent, MapToolbarComponent],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
 })
 export class App {
-  protected readonly title = signal('swiss-eco-live');
+  protected readonly store = inject(EcoMapStore);
 }

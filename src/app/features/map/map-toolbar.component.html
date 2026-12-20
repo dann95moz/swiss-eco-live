@@ -1,0 +1,39 @@
+<div
+  #toolbarEl
+  class="map-toolbar"
+  role="toolbar"
+  focusgroup="toolbar wrap"
+  aria-label="Map controls"
+  aria-controls="swiss-map-canvas"
+>
+  <div class="toolbar-group" role="group" aria-label="Basemap">
+    @for (basemap of basemaps; track basemap.id) {
+      <button
+        type="button"
+        class="toolbar-btn"
+        [attr.aria-pressed]="store.basemapId() === basemap.id"
+        (click)="store.setBasemap(basemap.id)"
+      >
+        {{ basemap.label }}
+      </button>
+    }
+  </div>
+
+  <span
+    class="toolbar-separator"
+    role="separator"
+    aria-orientation="vertical"
+  ></span>
+
+  <div class="toolbar-group" role="group" aria-label="Region presets">
+    @for (preset of presets; track preset.id) {
+      <button
+        type="button"
+        class="toolbar-btn"
+        (click)="store.flyToPreset(preset.id)"
+      >
+        {{ preset.label }}
+      </button>
+    }
+  </div>
+</div>
