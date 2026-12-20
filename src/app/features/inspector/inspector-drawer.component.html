@@ -1,8 +1,8 @@
 @if (store.inspectorOpen()) {
-  <aside class="inspector-drawer" aria-label="Feature inspector">
+  <aside class="inspector-drawer" [attr.aria-label]="store.t().inspectorAria">
     <div class="inspector-header">
       <div>
-        <h2 class="inspector-title">Inspector</h2>
+        <h2 class="inspector-title">{{ store.t().inspectorTitle }}</h2>
         @if (store.identifyCoords(); as coords) {
           <p class="inspector-coords">{{ formatCoordLv95(coords.e, coords.n) }}</p>
           <p class="inspector-coords-sub">{{ formatCoordWgs84(coords.lon, coords.lat) }}</p>
@@ -12,7 +12,7 @@
       <button
         type="button"
         class="inspector-close"
-        aria-label="Close inspector"
+        [attr.aria-label]="store.t().inspectorCloseAria"
         (click)="store.closeInspector()"
       >
         ×
@@ -27,7 +27,7 @@
               {{ station.source === 'bafu' ? 'BAFU Hydro' : 'MeteoSwiss' }}
             </span>
             <span class="card-class">
-              {{ store.dataFreshness() === 'live' && station.source === 'meteoswiss' ? 'LIVE 10m' : 'SNAPSHOT' }}
+              {{ store.dataFreshness() === 'live' && station.source === 'meteoswiss' ? store.t().live10m : store.t().snapshot }}
               · {{ station.stationId }}
             </span>
           </div>
@@ -36,11 +36,11 @@
           @if (station.source === 'meteoswiss') {
             <dl class="metric-grid">
               <div>
-                <dt>Air Temp</dt>
+                <dt>{{ store.t().airTemp }}</dt>
                 <dd>{{ station.tempC !== null ? formatNumber(station.tempC, 1) + ' °C' : '—' }}</dd>
               </div>
               <div>
-                <dt>Thermal Anomaly</dt>
+                <dt>{{ store.t().thermalAnomaly }}</dt>
                 <dd>
                   {{
                     station.tempAnomalyC !== null
@@ -50,43 +50,43 @@
                 </dd>
               </div>
               <div>
-                <dt>Humidity</dt>
+                <dt>{{ store.t().humidity }}</dt>
                 <dd>{{ station.humidityPct !== null ? formatNumber(station.humidityPct, 1) + ' %' : '—' }}</dd>
               </div>
               <div>
-                <dt>Dew Point</dt>
+                <dt>{{ store.t().dewPoint }}</dt>
                 <dd>
                   {{ station.dewPointC !== null ? formatNumber(station.dewPointC, 1) + ' °C' : '—' }}
                   @if (station.fogRisk) {
-                    <span class="fog-inline">· Fog risk</span>
+                    <span class="fog-inline">· {{ store.t().fogRisk }}</span>
                   }
                 </dd>
               </div>
               <div>
-                <dt>Solar Radiation</dt>
+                <dt>{{ store.t().solarRadiation }}</dt>
                 <dd>{{ station.solarWm2 !== null ? formatNumber(station.solarWm2, 0) + ' W/m²' : '—' }}</dd>
               </div>
               <div>
-                <dt>Wind Speed</dt>
+                <dt>{{ store.t().windSpeed }}</dt>
                 <dd>{{ station.windKmh !== null ? formatNumber(station.windKmh, 1) + ' km/h' : '—' }}</dd>
               </div>
               <div>
-                <dt>Precipitation</dt>
+                <dt>{{ store.t().precipitation }}</dt>
                 <dd>{{ station.precipMm !== null ? formatNumber(station.precipMm, 1) + ' mm' : '—' }}</dd>
               </div>
               <div>
-                <dt>Altitude</dt>
+                <dt>{{ store.t().altitude }}</dt>
                 <dd>{{ station.altitudeM !== null ? formatNumber(station.altitudeM, 0) + ' m' : '—' }}</dd>
               </div>
             </dl>
           } @else {
             <dl class="metric-grid">
               <div>
-                <dt>Water Body</dt>
+                <dt>{{ store.t().waterBody }}</dt>
                 <dd>{{ station.waterBodyType ?? '—' }}</dd>
               </div>
               <div>
-                <dt>Quantile Class</dt>
+                <dt>{{ store.t().quantileClass }}</dt>
                 <dd>{{ station.hydroQuantClass ?? '—' }}</dd>
               </div>
             </dl>
@@ -97,20 +97,20 @@
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Live hydro data (hydrodaten.admin.ch)
+                {{ store.t().hydroLink }}
               </a>
             }
           }
 
           <div class="spatial-box">
-            <p class="spatial-title">Python EPSG:2056 BLN Spatial Join</p>
+            <p class="spatial-title">{{ store.t().spatialJoinTitle }}</p>
             <dl class="metric-grid">
               <div>
-                <dt>Inside BLN</dt>
-                <dd>{{ station.inBlnZone ? 'Yes' : 'No' }}</dd>
+                <dt>{{ store.t().insideBln }}</dt>
+                <dd>{{ station.inBlnZone ? store.t().yes : store.t().no }}</dd>
               </div>
               <div>
-                <dt>Distance to BLN</dt>
+                <dt>{{ store.t().distanceToBln }}</dt>
                 <dd>
                   {{
                     station.distanceToBlnM !== null
@@ -129,21 +129,21 @@
         @switch (store.identifyStatus()) {
           @case ('loading') {
             <div class="inspector-state">
-              <p>Querying geo.admin.ch…</p>
-              <progress class="inspector-progress" aria-label="Loading feature details"></progress>
+              <p>{{ store.t().queryingGeoAdmin }}</p>
+              <progress class="inspector-progress" [attr.aria-label]="store.t().loadingDetailsAria"></progress>
             </div>
           }
           @case ('error') {
             <p class="inspector-state inspector-error" role="alert">
-              {{ store.identifyError() ?? 'Unable to inspect this location.' }}
+              {{ store.identifyError() ?? store.t().identifyErrorFallback }}
             </p>
           }
           @case ('empty') {
             <p class="inspector-state">
               @if (store.activeQueryableLayerIds().length === 0) {
-                Enable a federal overlay (e.g. Roof Solar Potential, BLN Landscapes, Swiss Parks, or Forest Reserves) to inspect features.
+                {{ store.t().emptyNoLayers }}
               } @else {
-                No queryable feature found at this point. Zoom closer to a rooftop or click inside a highlighted area.
+                {{ store.t().emptyNoFeature }}
               }
             </p>
           }
@@ -154,32 +154,32 @@
                   <article class="feature-card">
                     <div class="card-head">
                       <span class="card-tag">BFE Solar</span>
-                      <span class="card-class">Class {{ card.suitabilityClass ?? '—' }} · {{ card.suitabilityLabel }}</span>
+                      <span class="card-class">{{ store.t().classPrefix }} {{ card.suitabilityClass ?? '—' }} · {{ card.suitabilityLabel }}</span>
                     </div>
                     <h3 class="card-title">{{ card.layerName }}</h3>
                     <dl class="metric-grid">
                       <div>
-                        <dt>Potential</dt>
+                        <dt>{{ store.t().potential }}</dt>
                         <dd>{{ formatNumber(card.electricityKwhYr) }} kWh/yr</dd>
                       </div>
                       <div>
-                        <dt>Irradiance</dt>
+                        <dt>{{ store.t().irradiance }}</dt>
                         <dd>{{ formatNumber(card.radiationKwhM2Yr) }} kWh/m²·yr</dd>
                       </div>
                       <div>
-                        <dt>Roof area</dt>
+                        <dt>{{ store.t().roofArea }}</dt>
                         <dd>{{ formatNumber(card.areaM2, 1) }} m²</dd>
                       </div>
                       <div>
-                        <dt>Tilt / Azimuth</dt>
+                        <dt>{{ store.t().tiltAzimuth }}</dt>
                         <dd>{{ formatNumber(card.tiltDeg) }}° / {{ formatNumber(card.azimuthDeg) }}°</dd>
                       </div>
                       <div>
-                        <dt>EGID</dt>
+                        <dt>{{ store.t().egid }}</dt>
                         <dd>{{ card.gwrEgid ?? '—' }}</dd>
                       </div>
                       <div>
-                        <dt>Building ID</dt>
+                        <dt>{{ store.t().buildingId }}</dt>
                         <dd>{{ card.buildingId ?? '—' }}</dd>
                       </div>
                     </dl>
@@ -194,11 +194,11 @@
                     <h3 class="card-title">{{ card.name }}</h3>
                     <dl class="metric-grid">
                       <div>
-                        <dt>Area</dt>
+                        <dt>{{ store.t().area }}</dt>
                         <dd>{{ formatNumber(card.areaHa, 1) }} ha</dd>
                       </div>
                       <div>
-                        <dt>Object ID</dt>
+                        <dt>{{ store.t().objectId }}</dt>
                         <dd>{{ card.objectNumber ?? '—' }}</dd>
                       </div>
                     </dl>
@@ -209,7 +209,7 @@
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        Official BLN fact sheet (PDF)
+                        {{ store.t().blnPdfLink }}
                       </a>
                     }
                   </article>
@@ -223,11 +223,11 @@
                     <h3 class="card-title">{{ card.name }}</h3>
                     <dl class="metric-grid">
                       <div>
-                        <dt>Area</dt>
+                        <dt>{{ store.t().area }}</dt>
                         <dd>{{ formatNumber(card.areaKm2, 1) }} km²</dd>
                       </div>
                       <div>
-                        <dt>Object ID</dt>
+                        <dt>{{ store.t().objectId }}</dt>
                         <dd>{{ card.objectNumber ?? '—' }}</dd>
                       </div>
                     </dl>
@@ -242,11 +242,11 @@
                     <h3 class="card-title">{{ card.name }}</h3>
                     <dl class="metric-grid">
                       <div>
-                        <dt>Total area</dt>
+                        <dt>{{ store.t().totalArea }}</dt>
                         <dd>{{ formatNumber(card.areaHa, 1) }} ha</dd>
                       </div>
                       <div>
-                        <dt>MCPFE Class</dt>
+                        <dt>{{ store.t().mcpfeClass }}</dt>
                         <dd>{{ card.mcpfeClass }}</dd>
                       </div>
                     </dl>

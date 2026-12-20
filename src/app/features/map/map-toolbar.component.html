@@ -3,10 +3,10 @@
   class="map-toolbar"
   role="toolbar"
   focusgroup="toolbar wrap"
-  aria-label="Map controls"
+  [attr.aria-label]="store.t().mapControlsAria"
   aria-controls="swiss-map-canvas"
 >
-  <div class="toolbar-group" role="group" aria-label="Basemap">
+  <div class="toolbar-group" role="group" [attr.aria-label]="store.t().basemapGroupAria">
     @for (basemap of basemaps; track basemap.id) {
       <button
         type="button"
@@ -14,7 +14,7 @@
         [attr.aria-pressed]="store.basemapId() === basemap.id"
         (click)="store.setBasemap(basemap.id)"
       >
-        {{ basemap.label }}
+        {{ store.t().basemaps[basemap.id] }}
       </button>
     }
   </div>
@@ -25,15 +25,40 @@
     aria-orientation="vertical"
   ></span>
 
-  <div class="toolbar-group" role="group" aria-label="Region presets">
+  <div class="toolbar-group" role="group" [attr.aria-label]="store.t().presetGroupAria">
     @for (preset of presets; track preset.id) {
       <button
         type="button"
         class="toolbar-btn"
         (click)="store.flyToPreset(preset.id)"
       >
-        {{ preset.label }}
+        {{ store.t().presets[preset.id] }}
       </button>
     }
+  </div>
+
+  <span
+    class="toolbar-separator"
+    role="separator"
+    aria-orientation="vertical"
+  ></span>
+
+  <div class="toolbar-group" role="group" [attr.aria-label]="store.t().localeGroupAria">
+    <button
+      type="button"
+      class="toolbar-btn"
+      [attr.aria-pressed]="store.locale() === 'fr'"
+      (click)="store.setLocale('fr')"
+    >
+      FR
+    </button>
+    <button
+      type="button"
+      class="toolbar-btn"
+      [attr.aria-pressed]="store.locale() === 'en'"
+      (click)="store.setLocale('en')"
+    >
+      EN
+    </button>
   </div>
 </div>

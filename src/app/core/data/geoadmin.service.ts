@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, type Observable } from 'rxjs';
-import { LV95_EXTENT } from '../gis/lv95-projection';
+import { LV95_EXTENT } from '../gis/gis-catalog';
 
 export interface SearchSuggestion {
   readonly id: string;

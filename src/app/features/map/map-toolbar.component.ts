@@ -7,7 +7,7 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
-import { BASEMAPS, VIEWPORT_PRESETS } from '../../core/gis/swisstopo-layers';
+import { BASEMAPS, VIEWPORT_PRESETS } from '../../core/gis/gis-catalog';
 import { EcoMapStore } from '../../state/eco-map.store';
 
 @Component({

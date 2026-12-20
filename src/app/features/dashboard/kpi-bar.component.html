@@ -1,11 +1,11 @@
 @if (store.regionalKpis(); as kpis) {
-  <section class="kpi-bar" aria-label="Swiss environmental summary">
+  <section class="kpi-bar" [attr.aria-label]="store.t().kpiSectionAria">
     <span
       class="freshness-pill"
       [class.is-live]="store.dataFreshness() === 'live'"
       data-testid="freshness-badge"
     >
-      {{ store.dataFreshness() === 'live' ? 'LIVE' : 'SNAPSHOT' }} · {{ formattedTime() }}
+      {{ store.dataFreshness() === 'live' ? store.t().live : store.t().snapshot }} · {{ formattedTime() }}
     </span>
 
     <span class="kpi-divider" aria-hidden="true"></span>
@@ -17,7 +17,7 @@
         <span class="kpi-sub">{{ kpis.neuchatelRegion.humidityPct.toFixed(0) }}% RH</span>
       }
       @if (kpis.neuchatelRegion.fogRisk) {
-        <span class="fog-badge">Fog risk</span>
+        <span class="fog-badge">{{ store.t().fogRisk }}</span>
       }
     </span>
 
@@ -34,7 +34,7 @@
 
     <span class="kpi-item">
       <span class="kpi-label">BLN</span>
-      <span class="kpi-value">{{ kpis.national.stationsInBlnCount }} st.</span>
+      <span class="kpi-value">{{ kpis.national.stationsInBlnCount }} {{ store.t().stationsShort }}</span>
     </span>
   </section>
 }

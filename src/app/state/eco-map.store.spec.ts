@@ -89,4 +89,23 @@ describe('EcoMapStore', () => {
     expect(store.formattedLv95()).toBe('—');
     expect(store.formattedWgs84()).toBe('—');
   });
+
+  it('switches locale between en and fr and updates announcements and document lang', () => {
+    const store = new EcoMapStore();
+    expect(store.locale()).toBe('en');
+    expect(store.t().layersTitle).toBe('Layers');
+
+    store.setLocale('fr');
+    expect(store.locale()).toBe('fr');
+    expect(store.t().layersTitle).toBe('Couches');
+    expect(store.t().overlays['bfe-solar']).toBe('Potentiel solaire toitures');
+    expect(document.documentElement.lang).toBe('fr');
+    expect(store.statusAnnouncement()).toBe('Langue changée en français');
+
+    store.setBasemap('swissimage');
+    expect(store.statusAnnouncement()).toBe('Fond de carte réglé sur Aérien');
+
+    store.setLocale('en');
+    expect(document.documentElement.lang).toBe('en');
+  });
 });

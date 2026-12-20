@@ -16,6 +16,17 @@
   block-size: 100%;
 }
 
+.map-placeholder {
+  inline-size: 100%;
+  block-size: 100%;
+  display: grid;
+  place-items: center;
+  background-color: #e2e8f0;
+  color: var(--sel-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .app-overlay-top {
   position: absolute;
   inset-block-start: 0.75rem;

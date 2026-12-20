@@ -54,11 +54,11 @@ export class MapCanvasComponent {
               mapExtent: context.mapExtent,
               viewportSize: context.viewportSize,
               layerIds,
-              lang: 'fr',
+              lang: this.store.locale(),
             })
             .pipe(
               catchError(() => {
-                this.store.failIdentify('Unable to reach geo.admin.ch Identify service.');
+                this.store.failIdentify(this.store.t().identifyErrorFallback);
                 return of(null);
               }),
             );

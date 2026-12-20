@@ -7,21 +7,25 @@ import type {
   TelemetryBundle,
   TelemetryMetric,
 } from '../core/data/telemetry.service';
-import { formatLv95, formatWgs84 } from '../core/gis/lv95-projection';
 import {
   BASEMAPS,
   type BasemapDefinition,
   type BasemapId,
-  VIEWPORT_PRESETS,
-  type ViewportPreset,
-  type ViewportPresetId,
-} from '../core/gis/swisstopo-layers';
-import {
   createInitialOverlayStates,
+  formatLv95,
+  formatWgs84,
   type OverlayId,
   type OverlayLayerState,
   THEMATIC_OVERLAYS,
-} from '../core/gis/thematic-layers';
+  VIEWPORT_PRESETS,
+  type ViewportPreset,
+  type ViewportPresetId,
+} from '../core/gis/gis-catalog';
+import {
+  type Locale,
+  type TranslationBundle,
+  TRANSLATIONS,
+} from '../core/i18n/translations';
 
 export interface CursorCoordinates {
   readonly e: number;
@@ -46,6 +50,9 @@ export type IdentifyStatus = 'idle' | 'loading' | 'loaded' | 'empty' | 'error';
 
 @Injectable({ providedIn: 'root' })
 export class EcoMapStore {
+  readonly locale = signal<Locale>('en');
+  readonly t = computed<TranslationBundle>(() => TRANSLATIONS[this.locale()]);
+
   readonly basemapId = signal<BasemapId>('pixelkarte-grau');
   readonly activePreset = signal<ViewportPresetId>('neuchatel');
   readonly presetRequest = signal<PresetRequest>({ preset: VIEWPORT_PRESETS[0], seq: 0 });
@@ -102,13 +109,25 @@ export class EcoMapStore {
     return coords ? formatWgs84(coords.lon, coords.lat) : '—';
   });
 
+  setLocale(locale: Locale): void {
+    if (this.locale() === locale) {
+      return;
+    }
+    this.locale.set(locale);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = locale;
+    }
+    this.statusAnnouncement.set(TRANSLATIONS[locale].announceLocaleChanged);
+  }
+
   setBasemap(id: BasemapId): void {
     const target = BASEMAPS.find((item) => item.id === id);
     if (!target || this.basemapId() === id) {
       return;
     }
     this.basemapId.set(id);
-    this.statusAnnouncement.set(`Basemap set to ${target.label}`);
+    const t = this.t();
+    this.statusAnnouncement.set(`${t.announceBasemap} ${t.basemaps[target.id]}`);
   }
 
   flyToPreset(id: ViewportPresetId): void {
@@ -118,7 +137,8 @@ export class EcoMapStore {
     }
     this.activePreset.set(id);
     this.presetRequest.update((prev) => ({ preset, seq: prev.seq + 1 }));
-    this.statusAnnouncement.set(`Centered on ${preset.label}`);
+    const t = this.t();
+    this.statusAnnouncement.set(`${t.announcePreset} ${t.presets[preset.id]}`);
   }
 
   focusSearchSuggestion(suggestion: SearchSuggestion): void {
@@ -129,7 +149,7 @@ export class EcoMapStore {
       label: suggestion.label,
       seq: (prev?.seq ?? 0) + 1,
     }));
-    this.statusAnnouncement.set(`Moved to ${suggestion.label}`);
+    this.statusAnnouncement.set(`${this.t().announceMovedTo} ${suggestion.label}`);
   }
 
   toggleOverlay(id: OverlayId): void {
@@ -145,7 +165,10 @@ export class EcoMapStore {
       },
     }));
     const nowVisible = this.overlayStates()[id].visible;
-    this.statusAnnouncement.set(`${def.label} ${nowVisible ? 'enabled' : 'disabled'}`);
+    const t = this.t();
+    this.statusAnnouncement.set(
+      `${t.overlays[def.id]} ${nowVisible ? t.announceEnabled : t.announceDisabled}`,
+    );
   }
 
   setOverlayOpacity(id: OverlayId, opacity: number): void {
@@ -175,15 +198,17 @@ export class EcoMapStore {
 
   toggleTelemetryVisible(): void {
     this.telemetryVisible.update((visible) => !visible);
+    const t = this.t();
     this.statusAnnouncement.set(
-      `Live stations ${this.telemetryVisible() ? 'shown' : 'hidden'}`,
+      this.telemetryVisible() ? t.announceStationsShown : t.announceStationsHidden,
     );
   }
 
   setActiveMetric(metric: TelemetryMetric): void {
     this.activeMetric.set(metric);
     this.telemetryVisible.set(true);
-    this.statusAnnouncement.set(`Station metric set to ${metric}`);
+    const t = this.t();
+    this.statusAnnouncement.set(`${t.announceMetric} ${t.metrics[metric].label}`);
   }
 
   selectStation(station: StationTelemetry, coords: CursorCoordinates): void {
@@ -194,7 +219,7 @@ export class EcoMapStore {
     this.identifyError.set(null);
     this.identifyStatus.set('loaded');
     this.inspectorOpen.set(true);
-    this.statusAnnouncement.set(`Selected station ${station.stationName}`);
+    this.statusAnnouncement.set(`${this.t().announceStationSelected} ${station.stationName}`);
   }
 
   startIdentify(coords: CursorCoordinates): void {
@@ -211,10 +236,11 @@ export class EcoMapStore {
     this.identifyFeatures.set(features);
     this.identifyError.set(null);
     this.identifyStatus.set(features.length > 0 ? 'loaded' : 'empty');
+    const t = this.t();
     this.statusAnnouncement.set(
       features.length > 0
-        ? `Inspector loaded ${features.length} feature${features.length === 1 ? '' : 's'}`
-        : 'No queryable features at this location',
+        ? `${t.announceInspectorLoaded} ${features.length}`
+        : t.announceInspectorEmpty,
     );
   }
 

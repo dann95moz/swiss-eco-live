@@ -2,63 +2,21 @@ import TileLayer from 'ol/layer/Tile';
 import type Projection from 'ol/proj/Projection';
 import WMTS from 'ol/source/WMTS';
 import WMTSTileGrid from 'ol/tilegrid/WMTS';
-import { LV95_MATRIX_IDS, LV95_ORIGIN, LV95_RESOLUTIONS } from './lv95-projection';
+import {
+  type BasemapDefinition,
+  LV95_MATRIX_IDS,
+  LV95_ORIGIN,
+  LV95_RESOLUTIONS,
+} from './gis-catalog';
 
-export type BasemapId = 'pixelkarte-grau' | 'pixelkarte-farbe' | 'swissimage';
-
-export interface BasemapDefinition {
-  readonly id: BasemapId;
-  readonly layerId: string;
-  readonly label: string;
-}
-
-export const BASEMAPS: readonly BasemapDefinition[] = [
-  {
-    id: 'pixelkarte-grau',
-    layerId: 'ch.swisstopo.pixelkarte-grau',
-    label: 'Gray',
-  },
-  {
-    id: 'pixelkarte-farbe',
-    layerId: 'ch.swisstopo.pixelkarte-farbe',
-    label: 'Topo',
-  },
-  {
-    id: 'swissimage',
-    layerId: 'ch.swisstopo.swissimage',
-    label: 'Aerial',
-  },
-];
-
-export type ViewportPresetId = 'neuchatel' | 'romandy' | 'switzerland';
-
-export interface ViewportPreset {
-  readonly id: ViewportPresetId;
-  readonly label: string;
-  readonly center: readonly [number, number];
-  readonly zoom: number;
-}
-
-export const VIEWPORT_PRESETS: readonly ViewportPreset[] = [
-  {
-    id: 'neuchatel',
-    label: 'Neuchâtel',
-    center: [2561500, 1204600],
-    zoom: 20,
-  },
-  {
-    id: 'romandy',
-    label: 'Romandy',
-    center: [2545000, 1175000],
-    zoom: 16,
-  },
-  {
-    id: 'switzerland',
-    label: 'Switzerland',
-    center: [2660000, 1190000],
-    zoom: 15,
-  },
-];
+export {
+  type BasemapDefinition,
+  type BasemapId,
+  BASEMAPS,
+  VIEWPORT_PRESETS,
+  type ViewportPreset,
+  type ViewportPresetId,
+} from './gis-catalog';
 
 export function createSwisstopoWmtsLayer(
   def: BasemapDefinition,

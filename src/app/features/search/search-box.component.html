@@ -1,5 +1,5 @@
 <div class="search-container">
-  <label class="sr-only" for="swiss-search-input">Search Swiss address or place</label>
+  <label class="sr-only" for="swiss-search-input">{{ store.t().searchLabel }}</label>
 
   <div class="search-input-wrap">
     <input
@@ -8,7 +8,7 @@
       class="search-input"
       role="combobox"
       autocomplete="off"
-      placeholder="Search address or place…"
+      [placeholder]="store.t().searchPlaceholder"
       [value]="query()"
       [attr.aria-expanded]="dropdownOpen()"
       aria-autocomplete="list"
@@ -24,7 +24,7 @@
       <button
         type="button"
         class="search-clear"
-        aria-label="Clear search"
+        [attr.aria-label]="store.t().searchClearAria"
         (mousedown)="$event.preventDefault()"
         (click)="clearSearch()"
       >
@@ -34,7 +34,7 @@
   </div>
 
   @if (loading()) {
-    <progress class="search-progress" aria-label="Searching Swiss locations"></progress>
+    <progress class="search-progress" [attr.aria-label]="store.t().searchLoadingAria"></progress>
   }
 
   @if (dropdownOpen()) {
@@ -42,7 +42,7 @@
       id="swiss-search-results"
       class="search-results"
       role="listbox"
-      aria-label="Location suggestions"
+      [attr.aria-label]="store.t().searchResultsAria"
     >
       @if (errorMessage(); as error) {
         <li class="search-empty" role="option" aria-selected="false">{{ error }}</li>

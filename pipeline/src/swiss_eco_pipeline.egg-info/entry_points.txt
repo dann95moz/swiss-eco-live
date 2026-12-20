@@ -1,2 +1,0 @@
-[console_scripts]
-swiss-eco-pipeline = swiss_eco_pipeline.cli:main

@@ -1,4 +1,4 @@
-<section class="layer-panel" aria-label="Thematic map layers">
+<section class="layer-panel" [attr.aria-label]="store.t().layersSectionAria">
   <button
     type="button"
     class="panel-toggle"
@@ -7,7 +7,7 @@
     (click)="store.toggleLayersPanel()"
   >
     <span class="panel-toggle-title">
-      Layers ({{ store.activeOverlayCount() + (store.telemetryVisible() ? 1 : 0) }})
+      {{ store.t().layersTitle }} ({{ store.activeOverlayCount() + (store.telemetryVisible() ? 1 : 0) }})
     </span>
     <span class="panel-toggle-icon" aria-hidden="true">
       {{ store.layersPanelOpen() ? '−' : '+' }}
@@ -26,29 +26,29 @@
               [checked]="store.telemetryVisible()"
               (change)="store.toggleTelemetryVisible()"
             />
-            <span>Live Stations</span>
+            <span>{{ store.t().liveStations }}</span>
           </label>
           <span class="source-badge">10m / BLN</span>
         </div>
 
         @if (store.telemetryVisible()) {
-          <div class="metric-pills" role="group" aria-label="Station telemetry metric">
+          <div class="metric-pills" role="group" [attr.aria-label]="store.t().metricGroupAria">
             @for (metric of metrics; track metric.id) {
               <button
                 type="button"
                 class="metric-pill"
                 [attr.aria-pressed]="store.activeMetric() === metric.id"
-                [attr.title]="metric.label"
+                [attr.title]="store.t().metrics[metric.id].label"
                 (click)="store.setActiveMetric(metric.id)"
               >
-                {{ metric.shortLabel }}
+                {{ store.t().metrics[metric.id].shortLabel }}
               </button>
             }
           </div>
         }
       </div>
 
-      <p class="panel-hint">Click any station, roof, or protected zone to inspect details.</p>
+      <p class="panel-hint">{{ store.t().layersHint }}</p>
 
       @for (layer of overlays; track layer.id) {
         @let state = store.overlayStates()[layer.id];
@@ -62,14 +62,14 @@
                 [checked]="state.visible"
                 (change)="store.toggleOverlay(layer.id)"
               />
-              <span>{{ layer.label }}</span>
+              <span>{{ store.t().overlays[layer.id] }}</span>
             </label>
             <span class="source-badge">{{ layer.sourceTag }}</span>
           </div>
 
           @if (state.visible) {
             <div class="opacity-row">
-              <span class="opacity-label">Opacity</span>
+              <span class="opacity-label">{{ store.t().opacity }}</span>
               <input
                 type="range"
                 class="opacity-slider"
@@ -77,7 +77,7 @@
                 max="100"
                 step="5"
                 [value]="toPercent(state.opacity)"
-                [attr.aria-label]="layer.label + ' opacity'"
+                [attr.aria-label]="store.t().overlays[layer.id] + ' ' + store.t().opacityAriaSuffix"
                 (input)="onOpacityInput(layer.id, $any($event.target).value)"
               />
               <span class="opacity-value">{{ toPercent(state.opacity) }}%</span>

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
-import { formatLv95, formatWgs84 } from '../../core/gis/lv95-projection';
+import { formatLv95, formatWgs84 } from '../../core/gis/gis-catalog';
 import { EcoMapStore } from '../../state/eco-map.store';
 
 @Component({
@@ -30,7 +30,8 @@ export class InspectorDrawerComponent {
     if (value === null || !Number.isFinite(value)) {
       return '—';
     }
-    return value.toLocaleString('en-CH', {
+    const intlLocale = this.store.locale() === 'fr' ? 'fr-CH' : 'en-CH';
+    return value.toLocaleString(intlLocale, {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });

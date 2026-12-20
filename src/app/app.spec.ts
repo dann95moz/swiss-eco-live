@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { App } from './app';
@@ -108,6 +108,7 @@ describe('App', () => {
     };
 
     await TestBed.configureTestingModule({
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       imports: [App],
       providers: [
         { provide: MapEngineService, useValue: mockEngine },
@@ -200,5 +201,30 @@ describe('App', () => {
       '46.9920° N, 6.9310° E',
     );
     expect(compiled.querySelector('[data-testid="coord-zoom"]')?.textContent?.trim()).toBe('21.0');
+  });
+
+  it('switches UI labels instantly to Swiss French when clicking FR toolbar button', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    const frButton = Array.from(
+      compiled.querySelectorAll<HTMLButtonElement>('[aria-label="Language"] button'),
+    ).find((b) => b.textContent?.trim() === 'FR');
+    expect(frButton).toBeDefined();
+    frButton?.click();
+    await fixture.whenStable();
+
+    expect(document.documentElement.lang).toBe('fr');
+    expect(compiled.querySelector('.panel-toggle-title')?.textContent?.trim()).toBe('Couches (2)');
+    const basemapButtons = compiled.querySelectorAll<HTMLButtonElement>(
+      '[aria-label="Fond de carte"] button',
+    );
+    expect(Array.from(basemapButtons).map((b) => b.textContent?.trim())).toEqual([
+      'Gris',
+      'Topo',
+      'Aérien',
+    ]);
+    document.documentElement.lang = 'en';
   });
 });

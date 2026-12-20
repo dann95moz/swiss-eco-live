@@ -12,7 +12,7 @@ import { EcoMapStore } from '../../state/eco-map.store';
 })
 export class SearchBoxComponent {
   private readonly geoAdmin = inject(GeoAdminService);
-  private readonly store = inject(EcoMapStore);
+  protected readonly store = inject(EcoMapStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly query$ = new Subject<string>();
 
@@ -41,7 +41,7 @@ export class SearchBoxComponent {
 
           return this.geoAdmin.searchLocations(trimmed).pipe(
             catchError(() => {
-              this.errorMessage.set('Search service unavailable.');
+              this.errorMessage.set(this.store.t().searchUnavailable);
               return of<readonly SearchSuggestion[]>([]);
             }),
           );

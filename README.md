@@ -1,59 +1,67 @@
 # SwissEcoLive
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.1.
+Interactive Swiss environmental WebGIS built with **Angular 22** (standalone components, zoneless change detection, Signals), **OpenLayers 10** rendered natively in **EPSG:2056 (CH1903+ / LV95)**, and a **Python** geospatial pipeline powered by `GeoPandas` and `Shapely`.
 
-## Development server
+- **Live Demo:** https://swiss-eco-live.vercel.app
+- **Architecture & ADRs:** [ARCHITECTURE.md](./ARCHITECTURE.md)
 
-To start a local development server, run:
+## Highlights
 
-```bash
-ng serve
-```
+- **Native Swiss Projection (`EPSG:2056` / LV95):** Configures `proj4` + `WMTS` tile grids directly against `wmts.geo.admin.ch` (`pixelkarte-grau`, `pixelkarte-farbe`, `swissimage`) with synchronized LV95 + WGS84 cursor readouts and `Neuchâtel` / `Romandy` / `Switzerland` viewport presets.
+- **Federal & Cantonal Spatial Layers:**
+  - `BFE` Roof Solar Potential (`ch.bfe.solarenergie-eignung-daecher`)
+  - `BAFU` Federal Inventory of Landscapes & Natural Monuments (`BLN / IFP`)
+  - `BAFU` Swiss Parks & Forest Reserves
+  - `SITN Neuchâtel` Cantonal Reserves & Biotopes (`WMS 1.3.0`)
+- **Live Telemetry + Resilient Snapshot:** Fetches 10-minute **MeteoSwiss** observations directly from `data.geo.admin.ch` (filtering `99999.0` offline sensor sentinels and enforcing physical bounds) with automatic fallback to pre-enriched snapshot GeoJSON artifacts, plus **BAFU** hydro station metadata.
+- **Python Geospatial Pipeline & CI Automation:**
+  - Spatial join in `EPSG:2056` computing each station's `in_bln_zone` flag, nearest BLN landscape, and distance (`m`).
+  - Elevation lapse-rate thermal anomaly (`-0.65 °C / 100 m`), dew point, and fog-risk heuristics.
+  - Simplifies the federal BLN shapefile (`2.4 MB` ZIP → `173 KB` GeoJSON).
+  - Scheduled via GitHub Actions every 6 hours (`.github/workflows/update-geodata.yml`) with continuous integration (`.github/workflows/ci.yml`).
+- **Safe Federal Search & Identify:** Handles `api3.geo.admin.ch` `SearchServer` axis swapping (`[attrs.y, attrs.x]` in LV95) and typed `Identify` parsing with strict HTML stripping and `https://` URL validation (no `[innerHTML]`).
+- **Performance & Accessibility:**
+  - Zero-OpenLayers GIS catalog (`gis-catalog.ts`) paired with Angular `@defer (on immediate)` so OpenLayers + `proj4` load in a deferred lazy chunk and the initial shell stays well below the `500 kB` budget.
+  - Instant bilingual **`FR / EN`** toggle updating UI labels, ARIA descriptions, locale number formatting, and `geo.admin.ch` Identify responses.
+  - Keyboard-navigable toolbar (`focusgroup="toolbar wrap"` with roving-tabindex fallback), screen-reader status announcements, and reduced-motion/forced-colors support.
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Tech Stack
 
-## Code scaffolding
+| Layer | Technology |
+| --- | --- |
+| Frontend | Angular 22, TypeScript 6, Standalone Components, Signals, SCSS |
+| Mapping / GIS | OpenLayers 10, `proj4`, swisstopo WMTS, SITN Neuchâtel WMS |
+| Data Pipeline | Python 3.12, `GeoPandas`, `Shapely`, `Pyogrio`, `pytest` |
+| Testing | Vitest 5 (`ng test`), `pytest` |
+| CI / Hosting | GitHub Actions, Vercel |
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Local Development
 
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
+### Frontend
 
 ```bash
-ng e2e
+npm install
+npm start                     # http://localhost:4200
+npx ng test --watch=false     # Unit & integration tests (Vitest)
+npx ng build                  # Production build -> dist/swiss-eco-live/browser
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+### Python Geospatial Pipeline
 
-## Additional Resources
+```bash
+python3.12 -m venv pipeline/.venv
+source pipeline/.venv/bin/activate
+pip install -e "pipeline[dev]"
+pytest pipeline/tests -v
+swiss-eco-pipeline --output public/data
+```
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Open-Data Attribution
+
+All geospatial and environmental datasets are publicly provided under Swiss Open Government Data terms:
+
+- [swisstopo](https://www.swisstopo.admin.ch/) & [geo.admin.ch](https://www.geo.admin.ch/) — WMTS basemaps, SearchServer, MapServer Identify
+- [MeteoSwiss](https://www.meteoswiss.admin.ch/) — 10-minute automatic monitoring network (STN)
+- [BAFU / OFEV](https://www.bafu.admin.ch/) — BLN landscapes, Swiss Parks, Forest Reserves, hydro stations
+- [BFE / OFEN](https://www.bfe.admin.ch/) — Rooftop solar potential (`sonnendach.ch`)
+- [SITN Neuchâtel](https://sitn.ne.ch/) — Cantonal nature reserves & biotopes WMS
