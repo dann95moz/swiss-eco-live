@@ -27,6 +27,10 @@ export interface TranslationBundle {
   readonly layersTitle: string;
   readonly liveStations: string;
   readonly metricGroupAria: string;
+  readonly legendAria: string;
+  readonly legendBlnRing: string;
+  readonly legendRiver: string;
+  readonly legendLake: string;
   readonly layersHint: string;
   readonly opacity: string;
   readonly opacityAriaSuffix: string;
@@ -116,6 +120,10 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     layersTitle: 'Layers',
     liveStations: 'Live Stations',
     metricGroupAria: 'Station telemetry metric',
+    legendAria: 'Color scale',
+    legendBlnRing: 'Gold ring = inside BLN zone',
+    legendRiver: 'River',
+    legendLake: 'Lake',
     layersHint: 'Click any station, roof, or protected zone to inspect details.',
     opacity: 'Opacity',
     opacityAriaSuffix: 'opacity',
@@ -219,6 +227,10 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     layersTitle: 'Couches',
     liveStations: 'Stations en direct',
     metricGroupAria: 'Mesure des stations',
+    legendAria: 'Échelle de couleurs',
+    legendBlnRing: 'Anneau doré = en zone IFP',
+    legendRiver: 'Rivière',
+    legendLake: 'Lac',
     layersHint: 'Cliquez sur une station, un toit ou une zone protégée pour inspecter.',
     opacity: 'Opacité',
     opacityAriaSuffix: 'opacité',

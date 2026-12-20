@@ -77,10 +77,14 @@ export class MapCanvasComponent {
         host,
         this.store.basemapId(),
         (coords) => this.store.updateCursorCoords(coords),
-        (zoom) => this.store.updateZoom(zoom),
+        (center, zoom) => this.store.updateViewState(center, zoom),
         this.store.overlayStates(),
         (context) => this.mapClicks$.next(context),
         (station, coords) => this.store.selectStation(station, coords),
+        {
+          center: this.store.currentCenter(),
+          zoom: this.store.currentZoom(),
+        },
       );
 
       this.telemetry

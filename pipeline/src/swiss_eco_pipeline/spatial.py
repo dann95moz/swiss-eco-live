@@ -53,32 +53,3 @@ def enrich_stations_with_bln(
     joined["nearest_bln_id"] = joined["nearest_bln_id"].astype("string")
     joined["nearest_bln_name"] = joined["nearest_bln_name"].astype("string")
     return joined
-
-
-def simplify_bln_polygons(
-    bln_gdf: gpd.GeoDataFrame,
-    tolerance_m: float = 200.0,
-) -> gpd.GeoDataFrame:
-    """Simplify BLN landscape polygons with preserved topology for lightweight web delivery."""
-    bln = _ensure_lv95(bln_gdf).copy()
-    if bln.empty:
-        return gpd.GeoDataFrame(
-            columns=["bln_id", "name", "area_ha", "geometry"],
-            geometry="geometry",
-            crs=LV95_CRS,
-        )
-
-    bln["geometry"] = bln.geometry.simplify(tolerance_m, preserve_topology=True)
-    bln = bln[bln.geometry.notna() & ~bln.geometry.is_empty].copy()
-
-    out = gpd.GeoDataFrame(
-        {
-            "bln_id": bln["ObjNummer"].astype(str),
-            "name": bln["Name"].astype(str),
-            "area_ha": (bln["Shape_Area"].astype(float) / 10_000.0).round(1),
-            "geometry": bln.geometry,
-        },
-        geometry="geometry",
-        crs=LV95_CRS,
-    )
-    return out.reset_index(drop=True)

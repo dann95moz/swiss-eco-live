@@ -28,6 +28,8 @@ describe('App', () => {
   };
 
   beforeEach(async () => {
+    window.history.replaceState(null, '', '/');
+    document.documentElement.lang = 'en';
     mockEngine = {
       mount: vi.fn(),
       setActiveBasemap: vi.fn(),

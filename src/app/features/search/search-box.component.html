@@ -52,9 +52,11 @@
             [id]="'search-opt-' + idx"
             class="search-option"
             role="option"
+            tabindex="-1"
             [attr.aria-selected]="activeIndex() === idx"
             (mousedown)="$event.preventDefault()"
             (click)="selectSuggestion(item)"
+            (keydown.enter)="selectSuggestion(item)"
           >
             <span class="search-option-label">{{ item.label }}</span>
             @if (item.origin) {

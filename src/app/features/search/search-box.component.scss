@@ -1,6 +1,7 @@
 :host {
   display: block;
-  inline-size: min(21rem, 100%);
+  inline-size: min(16.5rem, 100%);
+  min-inline-size: 11rem;
 }
 
 .search-container {

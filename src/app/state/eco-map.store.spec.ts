@@ -108,4 +108,20 @@ describe('EcoMapStore', () => {
     store.setLocale('en');
     expect(document.documentElement.lang).toBe('en');
   });
+
+  it('hydrates locale, basemap, metric, overlays, center, and zoom from URL query', () => {
+    const store = new EcoMapStore();
+    store.hydrateFromUrl(
+      '?e=2600000&n=1199000&z=18.5&basemap=pixelkarte-farbe&metric=wind&lang=fr&layers=bafu-bln,sitn-reserves',
+    );
+    expect(store.hydratedFromUrl()).toBe(true);
+    expect(store.locale()).toBe('fr');
+    expect(store.basemapId()).toBe('pixelkarte-farbe');
+    expect(store.activeMetric()).toBe('wind');
+    expect(store.currentCenter()).toEqual([2600000, 1199000]);
+    expect(store.currentZoom()).toBe(18.5);
+    expect(store.activeOverlayIds()).toEqual(['bafu-bln', 'sitn-reserves']);
+    expect(store.overlayStates()['bfe-solar'].visible).toBe(false);
+    document.documentElement.lang = 'en';
+  });
 });

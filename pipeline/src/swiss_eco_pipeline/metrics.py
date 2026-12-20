@@ -50,7 +50,7 @@ def _sanitize_reading(value: Any, min_val: float, max_val: float) -> float | Non
 
 def _to_int(value: Any) -> int | None:
     parsed = _to_float(value)
-    return int(round(parsed)) if parsed is not None else None
+    return round(parsed) if parsed is not None else None
 
 
 def _round_or_none(value: float | None, digits: int = 1) -> float | None:
@@ -335,8 +335,8 @@ def build_regional_kpis(
         "generated_at_utc": generated_at_utc,
         "crs": LV95_CRS,
         "national": {
-            "meteo_station_count": int(len(meteo)),
-            "hydro_station_count": int(len(hydro)),
+            "meteo_station_count": len(meteo),
+            "hydro_station_count": len(hydro),
             "stations_in_bln_count": in_bln_count,
             "fog_risk_station_count": fog_count,
             "wet_station_count": wet_count,

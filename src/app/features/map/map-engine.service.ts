@@ -28,6 +28,7 @@ import {
   createSwisstopoWmtsLayer,
   VIEWPORT_PRESETS,
 } from '../../core/gis/swisstopo-layers';
+import { getMetricColor } from '../../core/gis/metric-legend';
 import {
   createThematicOverlayLayer,
   type OverlayId,
@@ -44,58 +45,9 @@ export interface MapClickContext {
   readonly viewportSize: readonly [number, number];
 }
 
-function getMetricColor(station: StationTelemetry, metric: TelemetryMetric): string {
-  if (metric === 'hydro') {
-    return station.waterBodyType === 'Lake' ? '#0284c7' : '#0369a1';
-  }
-  if (metric === 'temp') {
-    const v = station.tempC;
-    if (v === null) return '#64748b';
-    if (v <= 0) return '#2563eb';
-    if (v <= 6) return '#0891b2';
-    if (v <= 14) return '#059669';
-    if (v <= 22) return '#d97706';
-    return '#dc2626';
-  }
-  if (metric === 'anomaly') {
-    const v = station.tempAnomalyC;
-    if (v === null) return '#64748b';
-    if (v <= -2) return '#1d4ed8';
-    if (v <= -0.5) return '#0284c7';
-    if (v < 0.5) return '#059669';
-    if (v < 2) return '#d97706';
-    return '#dc2626';
-  }
-  if (metric === 'radiation') {
-    const v = station.solarWm2;
-    if (v === null) return '#64748b';
-    if (v <= 10) return '#475569';
-    if (v <= 150) return '#ca8a04';
-    if (v <= 400) return '#ea580c';
-    return '#b91c1c';
-  }
-  if (metric === 'precip') {
-    const v = station.precipMm;
-    if (v === null) return '#64748b';
-    if (v <= 0) return '#94a3b8';
-    if (v <= 1) return '#38bdf8';
-    if (v <= 5) return '#2563eb';
-    return '#1e3a8a';
-  }
-  if (metric === 'wind') {
-    const v = station.windKmh;
-    if (v === null) return '#64748b';
-    if (v <= 10) return '#0d9488';
-    if (v <= 25) return '#0284c7';
-    if (v <= 45) return '#d97706';
-    return '#be123c';
-  }
-  const rh = station.humidityPct;
-  if (rh === null) return '#64748b';
-  if (rh >= 90) return '#4338ca';
-  if (rh >= 70) return '#0284c7';
-  if (rh >= 45) return '#059669';
-  return '#d97706';
+export interface InitialMapView {
+  readonly center: readonly [number, number];
+  readonly zoom: number;
 }
 
 function getMetricLabel(station: StationTelemetry, metric: TelemetryMetric): string {
@@ -137,10 +89,11 @@ export class MapEngineService {
     target: HTMLElement,
     initialBasemap: BasemapId,
     onCoords: (coords: CursorCoordinates | null) => void,
-    onZoom: (zoom: number) => void,
+    onViewChange: (center: readonly [number, number], zoom: number) => void,
     initialOverlays?: Record<OverlayId, OverlayLayerState>,
     onMapClick?: (context: MapClickContext) => void,
     onStationClick?: (station: StationTelemetry, coords: CursorCoordinates) => void,
+    initialView?: InitialMapView,
   ): void {
     if (this.map) {
       this.dispose();
@@ -212,11 +165,13 @@ export class MapEngineService {
     });
 
     const initialPreset = VIEWPORT_PRESETS[0];
+    const startCenter = initialView?.center ?? initialPreset.center;
+    const startZoom = initialView?.zoom ?? initialPreset.zoom;
     const view = new View({
       projection,
-      center: [...initialPreset.center],
+      center: [...startCenter],
       resolutions: [...LV95_RESOLUTIONS],
-      zoom: initialPreset.zoom,
+      zoom: startZoom,
       extent: [...LV95_EXTENT],
       constrainOnlyCenter: true,
       minZoom: 12,
@@ -265,9 +220,11 @@ export class MapEngineService {
     this.hostElement.addEventListener('mouseleave', this.onCoordsLeave);
 
     this.map.on('moveend', () => {
-      const zoom = this.map?.getView().getZoom();
-      if (typeof zoom === 'number') {
-        onZoom(zoom);
+      const currentView = this.map?.getView();
+      const zoom = currentView?.getZoom();
+      const center = currentView?.getCenter();
+      if (typeof zoom === 'number' && center && center.length >= 2) {
+        onViewChange([center[0], center[1]], zoom);
       }
     });
 
@@ -328,8 +285,9 @@ export class MapEngineService {
     });
 
     const startingZoom = view.getZoom();
-    if (typeof startingZoom === 'number') {
-      onZoom(startingZoom);
+    const startingCenter = view.getCenter();
+    if (typeof startingZoom === 'number' && startingCenter && startingCenter.length >= 2) {
+      onViewChange([startingCenter[0], startingCenter[1]], startingZoom);
     }
   }
 

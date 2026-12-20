@@ -46,10 +46,11 @@
 
 .top-start {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
   align-items: safe center;
-  gap: 0.625rem;
-  max-inline-size: 100%;
+  gap: 0.5rem;
+  min-inline-size: 0;
 }
 
 .app-overlay-left {
@@ -151,6 +152,16 @@
   inline-size: 0;
   block-size: 0.875rem;
   border-inline-start: 1px solid var(--sel-border);
+}
+
+@media (max-width: 1120px) {
+  .top-start {
+    flex-wrap: wrap;
+  }
+
+  .app-overlay-left {
+    inset-block-start: 7.25rem;
+  }
 }
 
 @media (max-width: 900px) {

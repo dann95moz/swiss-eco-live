@@ -60,7 +60,7 @@ export class MapToolbarComponent {
         }
 
         const rtl = getComputedStyle(bar).direction === 'rtl';
-        let nextIndex: number | null = null;
+        let nextIndex: number;
 
         switch (event.key) {
           case 'ArrowRight':

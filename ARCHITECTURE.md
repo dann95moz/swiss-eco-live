@@ -42,7 +42,7 @@ flowchart LR
 
   subgraph Pipeline["Offline Geospatial Pipeline (GitHub Actions, every 6h)"]
     Fetch["fetch.py (STAC BLN shp.zip + live telemetry)"]
-    Spatial["spatial.py (GeoPandas sjoin_nearest + Shapely simplify)"]
+    Spatial["spatial.py (GeoPandas sjoin_nearest in EPSG:2056)"]
     Metrics["metrics.py (Lapse-rate anomaly + Regional KPIs)"]
     Fetch --> Spatial --> Metrics
   end
@@ -50,7 +50,6 @@ flowchart LR
   subgraph Assets["Repo Static Assets (public/data/)"]
     Out1["enriched-stations.geojson"]
     Out2["regional-kpis.json"]
-    Out3["bln-simplified.geojson"]
   end
 
   Engine -->|"WMTS Tiles (EPSG:2056)"| WMTS
@@ -60,10 +59,8 @@ flowchart LR
   DATA --> Fetch
   Metrics --> Out1
   Metrics --> Out2
-  Spatial --> Out3
   Out1 -->|"Snapshot Fallback / Enriched Props"| Store
   Out2 -->|"KPI Summary"| Store
-  Out3 -->|"Lightweight Vector Overlay"| Engine
 ```
 
 ---
@@ -211,8 +208,7 @@ pipeline/
    - `nearest_bln_name: string | null`
    - `distance_to_bln_m: number`
 4. **Environmental lapse-rate thermal anomaly:** compares observed 2 m air temperature against a standard `-0.65 °C / 100 m` elevation baseline fitted to the current network median reference, outputting `temp_anomaly_c` to highlight valley cold-air pools, winter inversions, and Foehn events.
-5. **Geometry simplification:** runs `shapely.simplify(tolerance=200, preserve_topology=True)` on BLN polygons and writes `public/data/bln-simplified.geojson` (`173 KB`, well under the **`400 KB`** target).
-6. **Regional KPIs:** computes national and Romandy/Neuchâtel aggregates into `public/data/regional-kpis.json` with `generated_at_utc`.
+5. **Regional KPIs:** computes national and Romandy/Neuchâtel aggregates into `public/data/regional-kpis.json` with `generated_at_utc`. (BLN landscape geometry itself is rendered directly via the official BAFU WMTS tiles, keeping the static bundle free of redundant polygon payloads.)
 
 ### 5.3 Output Contracts (`public/data/`)
 
@@ -314,5 +310,5 @@ export interface RegionalKpis {
 | :--- | :--- | :--- |
 | **M1 — LV95 Core Map** | Install `ol`, `proj4`, `@types/proj4`; configure `EPSG:2056` + `2056_28` `TileGrid`; 3 `swisstopo` basemaps; Neuchâtel/Romandy/CH presets; throttled LV95 + WGS84 cursor coords. | `ng build` passes; basemaps align sharply in Neuchâtel; unit test covers `EPSG:2056` transform. |
 | **M2 — Search, Layers & Identify** | `SearchServer` autocomplete (handling `attrs.y` / `attrs.x` swap); thematic WMTS/SITN WMS toggles + opacity sliders; click `Identify` drawer (BFE roof solar + BAFU). | Unit test asserts axis swap; clicking a Neuchâtel building displays typed solar metrics (`kWh/yr`, tilt, azimuth). |
-| **M3 — Live Telemetry & Python Pipeline** | Live 10-min MeteoSwiss + BAFU vector layers + snapshot fallback; `pipeline/` (`fetch`, `spatial`, `metrics`, `cli`) + `public/data/` outputs + `.github/workflows/update-geodata.yml`. | `pytest` passes offline with synthetic LV95 fixtures; `bln-simplified.geojson < 400 KB`; UI shows `live`/`snapshot` timestamp. |
+| **M3 — Live Telemetry & Python Pipeline** | Live 10-min MeteoSwiss + BAFU vector layers + snapshot fallback; `pipeline/` (`fetch`, `spatial`, `metrics`, `cli`) + `public/data/` outputs + `.github/workflows/update-geodata.yml`. | `pytest` passes offline with synthetic LV95 fixtures; UI shows `live`/`snapshot` timestamp and exact `EPSG:2056` BLN spatial join metadata. |
 | **M4 — Bilingual Polish & Release** | Instant `FR`/`EN` switch; responsive desktop/mobile layout; keyboard-accessible controls; full `Vitest` suite; public English `README.md` with screenshots; Vercel deployment. | Zero `[innerHTML]` sinks; `ng build` within `500 kB` warning / `1 MB` error budget; all CI checks green; live Vercel URL loads instantly. |

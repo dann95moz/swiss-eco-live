@@ -16,6 +16,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npx ng test --watch=false
       - run: npx ng build
 
@@ -28,4 +29,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e "pipeline[dev]"
+      - run: ruff check pipeline
       - run: pytest pipeline/tests -v

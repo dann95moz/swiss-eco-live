@@ -26,6 +26,7 @@ import {
   type TranslationBundle,
   TRANSLATIONS,
 } from '../core/i18n/translations';
+import { parseUrlState } from '../core/gis/url-state';
 
 export interface CursorCoordinates {
   readonly e: number;
@@ -59,7 +60,9 @@ export class EcoMapStore {
   readonly searchFocusRequest = signal<SearchFocusRequest | null>(null);
   readonly pinCoord = signal<readonly [number, number] | null>(null);
   readonly cursorCoords = signal<CursorCoordinates | null>(null);
+  readonly currentCenter = signal<readonly [number, number]>(VIEWPORT_PRESETS[0].center);
   readonly currentZoom = signal<number>(VIEWPORT_PRESETS[0].zoom);
+  readonly hydratedFromUrl = signal<boolean>(false);
   readonly statusAnnouncement = signal<string>('');
 
   readonly overlayStates = signal<Record<OverlayId, OverlayLayerState>>(
@@ -90,6 +93,11 @@ export class EcoMapStore {
   readonly activeOverlayCount = computed<number>(() => {
     const states = this.overlayStates();
     return THEMATIC_OVERLAYS.filter((def) => states[def.id].visible).length;
+  });
+
+  readonly activeOverlayIds = computed<readonly OverlayId[]>(() => {
+    const states = this.overlayStates();
+    return THEMATIC_OVERLAYS.filter((def) => states[def.id].visible).map((def) => def.id);
   });
 
   readonly activeQueryableLayerIds = computed<readonly string[]>(() => {
@@ -257,6 +265,46 @@ export class EcoMapStore {
 
   updateCursorCoords(coords: CursorCoordinates | null): void {
     this.cursorCoords.set(coords);
+  }
+
+  updateViewState(center: readonly [number, number], zoom: number): void {
+    if (Number.isFinite(center[0]) && Number.isFinite(center[1])) {
+      this.currentCenter.set([center[0], center[1]]);
+    }
+    this.updateZoom(zoom);
+  }
+
+  hydrateFromUrl(search: string): void {
+    const parsed = parseUrlState(search);
+    if (parsed.lang) {
+      this.locale.set(parsed.lang);
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = parsed.lang;
+      }
+    }
+    if (parsed.basemap) {
+      this.basemapId.set(parsed.basemap);
+    }
+    if (parsed.metric) {
+      this.activeMetric.set(parsed.metric);
+    }
+    if (parsed.center) {
+      this.currentCenter.set([...parsed.center]);
+    }
+    if (parsed.zoom !== undefined) {
+      this.currentZoom.set(parsed.zoom);
+    }
+    if (parsed.layers !== undefined) {
+      const enabled = new Set<OverlayId>(parsed.layers);
+      this.overlayStates.update((prev) => {
+        const next = { ...prev };
+        for (const def of THEMATIC_OVERLAYS) {
+          next[def.id] = { ...next[def.id], visible: enabled.has(def.id) };
+        }
+        return next;
+      });
+    }
+    this.hydratedFromUrl.set(true);
   }
 
   updateZoom(zoom: number): void {

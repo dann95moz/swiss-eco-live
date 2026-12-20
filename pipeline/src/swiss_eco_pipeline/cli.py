@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +23,7 @@ from .fetch import (
     fetch_geojson,
 )
 from .metrics import build_regional_kpis, compute_lapse_rate_anomalies, merge_telemetry_feeds
-from .spatial import enrich_stations_with_bln, simplify_bln_polygons
+from .spatial import enrich_stations_with_bln
 
 
 def _round_coords(coords: Any, precision: int = 1) -> Any:
@@ -64,9 +64,9 @@ def _write_clean_geojson(gdf: gpd.GeoDataFrame, path: Path, coord_precision: int
     path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
-def run_pipeline(out_dir: Path, simplify_tolerance_m: float = 200.0) -> None:
+def run_pipeline(out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
-    generated_at_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    generated_at_utc = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     temp_fc = fetch_geojson(TEMP_URL)
     radiation_fc = fetch_geojson(RADIATION_URL)
@@ -86,11 +86,9 @@ def run_pipeline(out_dir: Path, simplify_tolerance_m: float = 200.0) -> None:
     )
     stations = compute_lapse_rate_anomalies(stations)
     enriched = enrich_stations_with_bln(stations, bln_gdf)
-    bln_simplified = simplify_bln_polygons(bln_gdf, tolerance_m=simplify_tolerance_m)
     kpis = build_regional_kpis(enriched, generated_at_utc)
 
     _write_clean_geojson(enriched, out_dir / "enriched-stations.geojson", coord_precision=1)
-    _write_clean_geojson(bln_simplified, out_dir / "bln-simplified.geojson", coord_precision=0)
     (out_dir / "regional-kpis.json").write_text(
         json.dumps(kpis, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
@@ -105,14 +103,8 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("public/data"),
         help="Output directory for enriched GeoJSON and KPI JSON files.",
     )
-    parser.add_argument(
-        "--simplify-m",
-        type=float,
-        default=200.0,
-        help="Topology-preserving simplification tolerance (meters) for BLN polygons.",
-    )
     args = parser.parse_args(argv)
-    run_pipeline(out_dir=args.out, simplify_tolerance_m=args.simplify_m)
+    run_pipeline(out_dir=args.out)
     return 0
 
 

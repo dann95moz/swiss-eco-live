@@ -12,7 +12,7 @@ from swiss_eco_pipeline.metrics import (
     compute_lapse_rate_anomalies,
     merge_telemetry_feeds,
 )
-from swiss_eco_pipeline.spatial import enrich_stations_with_bln, simplify_bln_polygons
+from swiss_eco_pipeline.spatial import enrich_stations_with_bln
 
 
 def _point_fc(items: list[tuple[str, str, float, float, float | None, str]]) -> dict:
@@ -147,7 +147,7 @@ def test_lapse_rate_anomaly_detects_cold_pool() -> None:
     assert neu["temp_anomaly_c"] > inv["temp_anomaly_c"]
 
 
-def test_spatial_join_bln_and_simplify() -> None:
+def test_spatial_join_bln() -> None:
     merged = merge_telemetry_feeds(*_sample_feeds())
     bln = _sample_bln()
     enriched = enrich_stations_with_bln(merged, bln)
@@ -160,11 +160,6 @@ def test_spatial_join_bln_and_simplify() -> None:
     neu = enriched.loc[enriched["station_id"] == "NEU"].iloc[0]
     assert bool(neu["in_bln_zone"]) is False
     assert int(neu["distance_to_bln_m"]) > 10000
-
-    simplified = simplify_bln_polygons(bln, tolerance_m=200.0)
-    assert len(simplified) == 1
-    assert list(simplified.columns) == ["bln_id", "name", "area_ha", "geometry"]
-    assert simplified.iloc[0]["area_ha"] == 625.0
 
 
 def test_build_regional_kpis() -> None:
