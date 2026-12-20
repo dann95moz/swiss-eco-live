@@ -1,14 +1,25 @@
 <div class="app-shell">
-  <app-map-canvas />
+  <main class="map-stage">
+    <app-map-canvas />
+  </main>
 
   <header class="app-overlay-top">
-    <div class="brand-pill">
-      <h1 class="brand-title">SwissEcoLive</h1>
-      <span class="brand-badge">EPSG:2056 · LV95</span>
+    <div class="top-start">
+      <div class="brand-pill">
+        <h1 class="brand-title">SwissEcoLive</h1>
+        <span class="brand-badge">EPSG:2056 · LV95</span>
+      </div>
+      <app-search-box />
     </div>
 
     <app-map-toolbar />
   </header>
+
+  <div class="app-overlay-left">
+    <app-layer-panel />
+  </div>
+
+  <app-inspector-drawer />
 
   <footer class="coord-bar" aria-label="Cursor coordinates and zoom level">
     <span class="coord-item">

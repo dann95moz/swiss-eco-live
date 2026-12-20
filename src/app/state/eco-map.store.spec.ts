@@ -1,12 +1,14 @@
 import { EcoMapStore } from './eco-map.store';
 
 describe('EcoMapStore', () => {
-  it('initializes with gray swisstopo basemap and Neuchâtel preset', () => {
+  it('initializes with gray swisstopo basemap, Neuchâtel preset, and BFE Solar overlay active', () => {
     const store = new EcoMapStore();
     expect(store.basemapId()).toBe('pixelkarte-grau');
     expect(store.activeBasemap().layerId).toBe('ch.swisstopo.pixelkarte-grau');
     expect(store.activePreset()).toBe('neuchatel');
     expect(store.presetRequest().seq).toBe(0);
+    expect(store.activeOverlayCount()).toBe(1);
+    expect(store.activeQueryableLayerIds()).toEqual(['ch.bfe.solarenergie-eignung-daecher']);
     expect(store.formattedLv95()).toBe('—');
     expect(store.formattedWgs84()).toBe('—');
   });
@@ -35,6 +37,46 @@ describe('EcoMapStore', () => {
     expect(store.activePreset()).toBe('romandy');
     expect(store.presetRequest().seq).toBe(3);
     expect(store.statusAnnouncement()).toBe('Centered on Romandy');
+  });
+
+  it('toggles overlays, excludes non-queryable SITN WMS from identify ids, and clamps opacity', () => {
+    const store = new EcoMapStore();
+    store.toggleOverlay('bafu-bln');
+    store.toggleOverlay('sitn-reserves');
+    expect(store.activeOverlayCount()).toBe(3);
+    expect(store.activeQueryableLayerIds()).toEqual([
+      'ch.bfe.solarenergie-eignung-daecher',
+      'ch.bafu.bundesinventare-bln',
+    ]);
+
+    store.setOverlayOpacity('bfe-solar', 1.8);
+    expect(store.overlayStates()['bfe-solar'].opacity).toBe(1);
+    store.setOverlayOpacity('bfe-solar', 0.01);
+    expect(store.overlayStates()['bfe-solar'].opacity).toBe(0.1);
+  });
+
+  it('focuses search suggestions with pin coordinates and manages inspector lifecycle', () => {
+    const store = new EcoMapStore();
+    store.focusSearchSuggestion({
+      id: '10',
+      label: 'Neuchâtel',
+      detail: 'neuchatel',
+      origin: 'gg25',
+      coordLv95: [2561500, 1204600],
+      zoom: 20,
+    });
+    expect(store.pinCoord()).toEqual([2561500, 1204600]);
+    expect(store.searchFocusRequest()?.seq).toBe(1);
+
+    store.startIdentify({ e: 2561500, n: 1204600, lon: 6.931, lat: 46.992 });
+    expect(store.inspectorOpen()).toBe(true);
+    expect(store.identifyStatus()).toBe('loading');
+
+    store.completeIdentify([]);
+    expect(store.identifyStatus()).toBe('empty');
+
+    store.closeInspector();
+    expect(store.inspectorOpen()).toBe(false);
   });
 
   it('formats live cursor coordinates when updated and resets on null', () => {

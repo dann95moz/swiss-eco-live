@@ -8,8 +8,11 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, of, Subject, switchMap } from 'rxjs';
+import { GeoAdminService } from '../../core/data/geoadmin.service';
 import { EcoMapStore } from '../../state/eco-map.store';
-import { MapEngineService } from './map-engine.service';
+import { type MapClickContext, MapEngineService } from './map-engine.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,10 +23,52 @@ import { MapEngineService } from './map-engine.service';
 export class MapCanvasComponent {
   private readonly store = inject(EcoMapStore);
   private readonly engine = inject(MapEngineService);
+  private readonly geoAdmin = inject(GeoAdminService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly mapHost = viewChild.required<ElementRef<HTMLDivElement>>('mapHost');
+  private readonly mapClicks$ = new Subject<MapClickContext>();
 
   constructor() {
+    this.mapClicks$
+      .pipe(
+        switchMap((context) => {
+          const coords = {
+            e: context.coordLv95[0],
+            n: context.coordLv95[1],
+            lon: context.lon,
+            lat: context.lat,
+          };
+          this.store.startIdentify(coords);
+
+          const layerIds = this.store.activeQueryableLayerIds();
+          if (layerIds.length === 0) {
+            this.store.completeIdentify([]);
+            return of(null);
+          }
+
+          return this.geoAdmin
+            .identifyAt({
+              coordLv95: context.coordLv95,
+              mapExtent: context.mapExtent,
+              viewportSize: context.viewportSize,
+              layerIds,
+              lang: 'fr',
+            })
+            .pipe(
+              catchError(() => {
+                this.store.failIdentify('Unable to reach geo.admin.ch Identify service.');
+                return of(null);
+              }),
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((features) => {
+        if (features !== null) {
+          this.store.completeIdentify(features);
+        }
+      });
+
     afterNextRender(() => {
       const host = this.mapHost().nativeElement;
       this.engine.mount(
@@ -31,6 +76,8 @@ export class MapCanvasComponent {
         this.store.basemapId(),
         (coords) => this.store.updateCursorCoords(coords),
         (zoom) => this.store.updateZoom(zoom),
+        this.store.overlayStates(),
+        (context) => this.mapClicks$.next(context),
       );
     });
 
@@ -39,9 +86,24 @@ export class MapCanvasComponent {
     });
 
     effect(() => {
+      this.engine.syncOverlays(this.store.overlayStates());
+    });
+
+    effect(() => {
+      this.engine.setPin(this.store.pinCoord());
+    });
+
+    effect(() => {
       const request = this.store.presetRequest();
       if (request.seq > 0) {
         this.engine.flyTo(request.preset.center, request.preset.zoom);
+      }
+    });
+
+    effect(() => {
+      const focus = this.store.searchFocusRequest();
+      if (focus && focus.seq > 0) {
+        this.engine.flyTo(focus.coordLv95, focus.zoom);
       }
     });
 

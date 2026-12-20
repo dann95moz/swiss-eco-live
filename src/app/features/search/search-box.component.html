@@ -1,0 +1,68 @@
+<div class="search-container">
+  <label class="sr-only" for="swiss-search-input">Search Swiss address or place</label>
+
+  <div class="search-input-wrap">
+    <input
+      id="swiss-search-input"
+      type="search"
+      class="search-input"
+      role="combobox"
+      autocomplete="off"
+      placeholder="Search address or place…"
+      [value]="query()"
+      [attr.aria-expanded]="dropdownOpen()"
+      aria-autocomplete="list"
+      aria-controls="swiss-search-results"
+      [attr.aria-activedescendant]="activeIndex() >= 0 ? 'search-opt-' + activeIndex() : null"
+      (input)="onInput($any($event.target).value)"
+      (focus)="onFocus()"
+      (blur)="onBlur()"
+      (keydown)="onKeyDown($event)"
+    />
+
+    @if (query().length > 0) {
+      <button
+        type="button"
+        class="search-clear"
+        aria-label="Clear search"
+        (mousedown)="$event.preventDefault()"
+        (click)="clearSearch()"
+      >
+        ×
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <progress class="search-progress" aria-label="Searching Swiss locations"></progress>
+  }
+
+  @if (dropdownOpen()) {
+    <ul
+      id="swiss-search-results"
+      class="search-results"
+      role="listbox"
+      aria-label="Location suggestions"
+    >
+      @if (errorMessage(); as error) {
+        <li class="search-empty" role="option" aria-selected="false">{{ error }}</li>
+      } @else {
+        @for (item of suggestions(); track item.id; let idx = $index) {
+          <li
+            [id]="'search-opt-' + idx"
+            class="search-option"
+            role="option"
+            [attr.aria-selected]="activeIndex() === idx"
+            (mousedown)="$event.preventDefault()"
+            (click)="selectSuggestion(item)"
+          >
+            <span class="search-option-label">{{ item.label }}</span>
+            @if (item.origin) {
+              <span class="search-option-origin">{{ item.origin }}</span>
+            }
+          </li>
+        }
+      }
+    </ul>
+  }
+</div>

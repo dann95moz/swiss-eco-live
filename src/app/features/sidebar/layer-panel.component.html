@@ -1,0 +1,56 @@
+<section class="layer-panel" aria-label="Thematic map layers">
+  <button
+    type="button"
+    class="panel-toggle"
+    [attr.aria-expanded]="store.layersPanelOpen()"
+    aria-controls="layer-panel-body"
+    (click)="store.toggleLayersPanel()"
+  >
+    <span class="panel-toggle-title">Layers ({{ store.activeOverlayCount() }})</span>
+    <span class="panel-toggle-icon" aria-hidden="true">
+      {{ store.layersPanelOpen() ? '−' : '+' }}
+    </span>
+  </button>
+
+  @if (store.layersPanelOpen()) {
+    <div id="layer-panel-body" class="panel-body">
+      <p class="panel-hint">Click any roof or protected zone on the map to inspect details.</p>
+
+      @for (layer of overlays; track layer.id) {
+        @let state = store.overlayStates()[layer.id];
+        <div class="layer-item">
+          <div class="layer-row">
+            <label class="layer-label" [for]="'layer-' + layer.id">
+              <input
+                type="checkbox"
+                class="layer-checkbox"
+                [id]="'layer-' + layer.id"
+                [checked]="state.visible"
+                (change)="store.toggleOverlay(layer.id)"
+              />
+              <span>{{ layer.label }}</span>
+            </label>
+            <span class="source-badge">{{ layer.sourceTag }}</span>
+          </div>
+
+          @if (state.visible) {
+            <div class="opacity-row">
+              <span class="opacity-label">Opacity</span>
+              <input
+                type="range"
+                class="opacity-slider"
+                min="10"
+                max="100"
+                step="5"
+                [value]="toPercent(state.opacity)"
+                [attr.aria-label]="layer.label + ' opacity'"
+                (input)="onOpacityInput(layer.id, $any($event.target).value)"
+              />
+              <span class="opacity-value">{{ toPercent(state.opacity) }}%</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>

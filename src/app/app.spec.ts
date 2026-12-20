@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { App } from './app';
+import { GeoAdminService } from './core/data/geoadmin.service';
 import { MapEngineService } from './features/map/map-engine.service';
 import { EcoMapStore } from './state/eco-map.store';
 
@@ -8,30 +10,49 @@ describe('App', () => {
   let mockEngine: {
     mount: ReturnType<typeof vi.fn>;
     setActiveBasemap: ReturnType<typeof vi.fn>;
+    syncOverlays: ReturnType<typeof vi.fn>;
+    setPin: ReturnType<typeof vi.fn>;
     flyTo: ReturnType<typeof vi.fn>;
     dispose: ReturnType<typeof vi.fn>;
+  };
+
+  let mockGeoAdmin: {
+    searchLocations: ReturnType<typeof vi.fn>;
+    identifyAt: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
     mockEngine = {
       mount: vi.fn(),
       setActiveBasemap: vi.fn(),
+      syncOverlays: vi.fn(),
+      setPin: vi.fn(),
       flyTo: vi.fn(),
       dispose: vi.fn(),
     };
 
+    mockGeoAdmin = {
+      searchLocations: vi.fn().mockReturnValue(of([])),
+      identifyAt: vi.fn().mockReturnValue(of([])),
+    };
+
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [{ provide: MapEngineService, useValue: mockEngine }],
+      providers: [
+        { provide: MapEngineService, useValue: mockEngine },
+        { provide: GeoAdminService, useValue: mockGeoAdmin },
+      ],
     }).compileComponents();
   });
 
-  it('renders SwissEcoLive header, basemap toggles, and region presets', async () => {
+  it('renders SwissEcoLive header, search combobox, layers panel, basemap toggles, and region presets', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
 
     expect(compiled.querySelector('h1')?.textContent?.trim()).toBe('SwissEcoLive');
+    expect(compiled.querySelector('#swiss-search-input')).not.toBeNull();
+    expect(compiled.querySelector('.panel-toggle-title')?.textContent?.trim()).toBe('Layers (1)');
     expect(mockEngine.mount).toHaveBeenCalledTimes(1);
 
     const basemapButtons = compiled.querySelectorAll<HTMLButtonElement>(
@@ -50,8 +71,10 @@ describe('App', () => {
     });
   });
 
-  it('switches basemap and triggers flyTo on region preset clicks', async () => {
+  it('switches basemap, toggles overlays, and triggers flyTo on region preset clicks', async () => {
     const fixture = TestBed.createComponent(App);
+    const store = TestBed.inject(EcoMapStore);
+    store.layersPanelOpen.set(true);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
 
@@ -63,6 +86,14 @@ describe('App', () => {
 
     expect(topoButton.getAttribute('aria-pressed')).toBe('true');
     expect(mockEngine.setActiveBasemap).toHaveBeenCalledWith('pixelkarte-farbe');
+
+    const blnCheckbox = compiled.querySelector<HTMLInputElement>('#layer-bafu-bln');
+    expect(blnCheckbox).not.toBeNull();
+    blnCheckbox?.click();
+    await fixture.whenStable();
+
+    expect(store.activeOverlayCount()).toBe(2);
+    expect(mockEngine.syncOverlays).toHaveBeenCalled();
 
     const romandyButton = compiled.querySelectorAll<HTMLButtonElement>(
       '[aria-label="Region presets"] button',

@@ -1,9 +1,18 @@
 import { Injectable } from '@angular/core';
 import { defaults as defaultControls } from 'ol/control/defaults';
 import ScaleLine from 'ol/control/ScaleLine';
+import Feature from 'ol/Feature';
+import Point from 'ol/geom/Point';
 import type TileLayer from 'ol/layer/Tile';
+import VectorLayer from 'ol/layer/Vector';
 import OlMap from 'ol/Map';
+import type TileWMS from 'ol/source/TileWMS';
+import VectorSource from 'ol/source/Vector';
 import type WMTS from 'ol/source/WMTS';
+import CircleStyle from 'ol/style/Circle';
+import Fill from 'ol/style/Fill';
+import Stroke from 'ol/style/Stroke';
+import Style from 'ol/style/Style';
 import View from 'ol/View';
 import {
   LV95_EXTENT,
@@ -17,13 +26,29 @@ import {
   createSwisstopoWmtsLayer,
   VIEWPORT_PRESETS,
 } from '../../core/gis/swisstopo-layers';
+import {
+  createThematicOverlayLayer,
+  type OverlayId,
+  type OverlayLayerState,
+  THEMATIC_OVERLAYS,
+} from '../../core/gis/thematic-layers';
 import type { CursorCoordinates } from '../../state/eco-map.store';
+
+export interface MapClickContext {
+  readonly coordLv95: readonly [number, number];
+  readonly lon: number;
+  readonly lat: number;
+  readonly mapExtent: readonly [number, number, number, number];
+  readonly viewportSize: readonly [number, number];
+}
 
 @Injectable({ providedIn: 'root' })
 export class MapEngineService {
   private map: OlMap | null = null;
   private hostElement: HTMLElement | null = null;
   private readonly basemapLayers = new Map<BasemapId, TileLayer<WMTS>>();
+  private readonly overlayLayers = new Map<OverlayId, TileLayer<WMTS | TileWMS>>();
+  private pinSource: VectorSource<Feature<Point>> | null = null;
   private pendingFrameId: number | null = null;
   private pendingCoordinate: readonly [number, number] | null = null;
   private onCoordsLeave: (() => void) | null = null;
@@ -33,6 +58,8 @@ export class MapEngineService {
     initialBasemap: BasemapId,
     onCoords: (coords: CursorCoordinates | null) => void,
     onZoom: (zoom: number) => void,
+    initialOverlays?: Record<OverlayId, OverlayLayerState>,
+    onMapClick?: (context: MapClickContext) => void,
   ): void {
     if (this.map) {
       this.dispose();
@@ -40,11 +67,34 @@ export class MapEngineService {
 
     const projection = registerLv95Projection();
     this.basemapLayers.clear();
+    this.overlayLayers.clear();
 
-    const layers = BASEMAPS.map((def) => {
+    const basemaps = BASEMAPS.map((def) => {
       const layer = createSwisstopoWmtsLayer(def, projection, def.id === initialBasemap);
       this.basemapLayers.set(def.id, layer);
       return layer;
+    });
+
+    const overlays = THEMATIC_OVERLAYS.map((def) => {
+      const initial = initialOverlays?.[def.id];
+      const visible = initial?.visible ?? def.defaultVisible;
+      const opacity = initial?.opacity ?? def.defaultOpacity;
+      const layer = createThematicOverlayLayer(def, projection, visible, opacity);
+      this.overlayLayers.set(def.id, layer);
+      return layer;
+    });
+
+    this.pinSource = new VectorSource<Feature<Point>>();
+    const pinLayer = new VectorLayer({
+      source: this.pinSource,
+      zIndex: 50,
+      style: new Style({
+        image: new CircleStyle({
+          radius: 7,
+          fill: new Fill({ color: '#0f5132' }),
+          stroke: new Stroke({ color: '#ffffff', width: 2.5 }),
+        }),
+      }),
     });
 
     const initialPreset = VIEWPORT_PRESETS[0];
@@ -61,7 +111,7 @@ export class MapEngineService {
 
     this.map = new OlMap({
       target,
-      layers,
+      layers: [...basemaps, ...overlays, pinLayer],
       view,
       controls: defaultControls({ attributionOptions: { collapsible: true } }).extend([
         new ScaleLine({ units: 'metric' }),
@@ -107,6 +157,29 @@ export class MapEngineService {
       }
     });
 
+    if (onMapClick) {
+      this.map.on('singleclick', (event) => {
+        if (!this.map) {
+          return;
+        }
+        const size = this.map.getSize();
+        if (!size || size[0] <= 0 || size[1] <= 0) {
+          return;
+        }
+        const extent = this.map.getView().calculateExtent(size);
+        const easting = event.coordinate[0];
+        const northing = event.coordinate[1];
+        const [lon, lat] = lv95ToWgs84([easting, northing]);
+        onMapClick({
+          coordLv95: [easting, northing],
+          lon,
+          lat,
+          mapExtent: [extent[0], extent[1], extent[2], extent[3]],
+          viewportSize: [size[0], size[1]],
+        });
+      });
+    }
+
     const startingZoom = view.getZoom();
     if (typeof startingZoom === 'number') {
       onZoom(startingZoom);
@@ -117,6 +190,28 @@ export class MapEngineService {
     this.basemapLayers.forEach((layer, key) => {
       layer.setVisible(key === id);
     });
+  }
+
+  syncOverlays(states: Record<OverlayId, OverlayLayerState>): void {
+    this.overlayLayers.forEach((layer, id) => {
+      const state = states[id];
+      if (!state) {
+        return;
+      }
+      layer.setVisible(state.visible);
+      layer.setOpacity(state.opacity);
+    });
+  }
+
+  setPin(coord: readonly [number, number] | null): void {
+    if (!this.pinSource) {
+      return;
+    }
+    this.pinSource.clear(true);
+    if (!coord) {
+      return;
+    }
+    this.pinSource.addFeature(new Feature({ geometry: new Point([coord[0], coord[1]]) }));
   }
 
   flyTo(center: readonly [number, number], zoom: number): void {
@@ -148,7 +243,10 @@ export class MapEngineService {
     this.hostElement = null;
     this.onCoordsLeave = null;
 
+    this.pinSource?.clear(true);
+    this.pinSource = null;
     this.basemapLayers.clear();
+    this.overlayLayers.clear();
 
     if (this.map) {
       this.map.setTarget(undefined);
