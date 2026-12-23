@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  effect,
+  type ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap } from 'rxjs';
 import { GeoAdminService, type SearchSuggestion } from '../../core/data/geoadmin.service';
@@ -14,6 +23,7 @@ export class SearchBoxComponent {
   private readonly geoAdmin = inject(GeoAdminService);
   protected readonly store = inject(EcoMapStore);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
   private readonly query$ = new Subject<string>();
 
   protected readonly query = signal<string>('');
@@ -53,7 +63,7 @@ export class SearchBoxComponent {
           this.hasSearched.set(false);
           this.errorMessage.set(null);
 
-          return this.geoAdmin.searchLocations(trimmed).pipe(
+          return this.geoAdmin.searchLocations(trimmed, this.store.locale()).pipe(
             catchError(() => {
               this.errorMessage.set(this.store.t().searchUnavailable);
               return of<readonly SearchSuggestion[]>([]);
@@ -74,12 +84,12 @@ export class SearchBoxComponent {
 
   protected onInput(value: string): void {
     this.query.set(value);
+    this.suggestions.set([]);
+    this.activeIndex.set(-1);
+    this.hasSearched.set(false);
+    this.errorMessage.set(null);
     if (value.trim().length < 2) {
-      this.suggestions.set([]);
-      this.hasSearched.set(false);
       this.dropdownOpen.set(false);
-      this.activeIndex.set(-1);
-      this.errorMessage.set(null);
     }
     this.query$.next(value);
   }
@@ -157,6 +167,7 @@ export class SearchBoxComponent {
     this.errorMessage.set(null);
     this.query$.next('');
     this.store.clearSearchPin();
+    this.searchInput()?.nativeElement.focus();
   }
 
   protected originLabel(origin: string): string {
@@ -187,7 +198,7 @@ export class SearchBoxComponent {
     this.loading.set(true);
     this.errorMessage.set(null);
     this.geoAdmin
-      .searchLocations(term)
+      .searchLocations(term, this.store.locale())
       .pipe(
         catchError(() => {
           this.errorMessage.set(this.store.t().searchUnavailable);

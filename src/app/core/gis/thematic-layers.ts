@@ -1,6 +1,7 @@
+import ImageLayer from 'ol/layer/Image';
 import TileLayer from 'ol/layer/Tile';
 import type Projection from 'ol/proj/Projection';
-import TileWMS from 'ol/source/TileWMS';
+import ImageWMS from 'ol/source/ImageWMS';
 import WMTS from 'ol/source/WMTS';
 import WMTSTileGrid from 'ol/tilegrid/WMTS';
 import {
@@ -11,6 +12,10 @@ import {
   type ThematicOverlayDefinition,
 } from './gis-catalog';
 
+const NEUCHATEL_CANTON_EXTENT: readonly [number, number, number, number] = [
+  2522000, 1188000, 2576000, 1222000,
+];
+
 export {
   createInitialOverlayStates,
   type OverlayId,
@@ -19,14 +24,16 @@ export {
   type ThematicOverlayDefinition,
 } from './gis-catalog';
 
+export type ThematicLayer = TileLayer<WMTS> | ImageLayer<ImageWMS>;
+
 export function createThematicOverlayLayer(
   def: ThematicOverlayDefinition,
   projection: Projection,
   visible: boolean,
   opacity: number,
-): TileLayer<WMTS | TileWMS> {
+): ThematicLayer {
   if (def.kind === 'wms') {
-    const wmsSource = new TileWMS({
+    const wmsSource = new ImageWMS({
       url: def.wmsUrl ?? '',
       params: {
         LAYERS: def.wmsLayers ?? '',
@@ -34,18 +41,20 @@ export function createThematicOverlayLayer(
         FORMAT: 'image/png',
         TRANSPARENT: true,
       },
+      ratio: 1,
       projection,
       crossOrigin: 'anonymous',
       attributions:
         '© <a href="https://sitn.ne.ch/" target="_blank" rel="noopener">SITN Neuchâtel</a>',
     });
 
-    return new TileLayer({
+    return new ImageLayer({
       source: wmsSource,
       visible,
       opacity,
       zIndex: def.zIndex,
-      extent: [...LV95_EXTENT],
+      minZoom: 16,
+      extent: [...NEUCHATEL_CANTON_EXTENT],
       properties: { overlayId: def.id },
     });
   }

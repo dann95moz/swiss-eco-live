@@ -3,6 +3,7 @@
 
   <div class="search-input-wrap">
     <input
+      #searchInput
       id="swiss-search-input"
       type="search"
       class="search-input"
@@ -12,7 +13,7 @@
       [value]="query()"
       [attr.aria-expanded]="dropdownOpen()"
       aria-autocomplete="list"
-      aria-controls="swiss-search-results"
+      [attr.aria-controls]="dropdownOpen() ? 'swiss-search-results' : null"
       [attr.aria-activedescendant]="activeIndex() >= 0 ? 'search-opt-' + activeIndex() : null"
       (input)="onInput($any($event.target).value)"
       (focus)="onFocus()"
@@ -45,9 +46,9 @@
       [attr.aria-label]="store.t().searchResultsAria"
     >
       @if (errorMessage(); as error) {
-        <li class="search-empty" role="option" aria-selected="false">{{ error }}</li>
+        <li class="search-empty" role="status">{{ error }}</li>
       } @else if (suggestions().length === 0 && hasSearched()) {
-        <li class="search-empty" role="option" aria-selected="false">{{ store.t().searchNoResults }}</li>
+        <li class="search-empty" role="status">{{ store.t().searchNoResults }}</li>
       } @else {
         @for (item of suggestions(); track item.id; let idx = $index) {
           <li

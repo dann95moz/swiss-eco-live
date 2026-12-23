@@ -6,6 +6,7 @@ import {
   effect,
   type ElementRef,
   inject,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -22,12 +23,13 @@ import { type MapClickContext, MapEngineService } from './map-engine.service';
   templateUrl: './map-canvas.component.html',
 })
 export class MapCanvasComponent {
-  private readonly store = inject(EcoMapStore);
+  protected readonly store = inject(EcoMapStore);
   private readonly engine = inject(MapEngineService);
   private readonly geoAdmin = inject(GeoAdminService);
   private readonly telemetry = inject(TelemetryService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly mapHost = viewChild.required<ElementRef<HTMLDivElement>>('mapHost');
+  private lastSearchSeq = 0;
   private readonly mapClicks$ = new Subject<MapClickContext>();
   private readonly searchIdentifies$ = new Subject<{
     readonly coordLv95: readonly [number, number];
@@ -124,6 +126,8 @@ export class MapCanvasComponent {
           zoom: this.store.currentZoom(),
         },
       );
+      const t = this.store.t();
+      this.engine.updateControlLabels?.(t.zoomInTip, t.zoomOutTip, t.attributionsTip);
 
       this.telemetry
         .loadTelemetry()
@@ -161,12 +165,20 @@ export class MapCanvasComponent {
     });
 
     effect(() => {
+      const t = this.store.t();
+      this.engine.updateControlLabels?.(t.zoomInTip, t.zoomOutTip, t.attributionsTip);
+    });
+
+    effect(() => {
       const focus = this.store.searchFocusRequest();
-      if (focus && focus.seq > 0) {
-        this.engine.flyTo(focus.coordLv95, focus.zoom);
-        this.searchIdentifies$.next({
-          coordLv95: focus.coordLv95,
-          origin: focus.origin,
+      if (focus && focus.seq > this.lastSearchSeq) {
+        this.lastSearchSeq = focus.seq;
+        untracked(() => {
+          this.engine.flyTo(focus.coordLv95, focus.zoom);
+          this.searchIdentifies$.next({
+            coordLv95: focus.coordLv95,
+            origin: focus.origin,
+          });
         });
       }
     });

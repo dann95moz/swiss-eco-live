@@ -1,14 +1,4 @@
 <div class="app-shell">
-  <main class="map-stage">
-    @defer (on immediate) {
-      <app-map-canvas />
-    } @placeholder {
-      <div class="map-placeholder" role="status" [attr.aria-label]="store.t().mapLoading">
-        <span>{{ store.t().mapLoading }}</span>
-      </div>
-    }
-  </main>
-
   <header class="app-overlay-top">
     <div class="top-start">
       <div class="brand-pill">
@@ -25,7 +15,19 @@
     <app-layer-panel />
   </div>
 
-  <app-inspector-drawer />
+  @defer (when store.inspectorOpen()) {
+    <app-inspector-drawer />
+  }
+
+  <main class="map-stage">
+    @defer (on immediate) {
+      <app-map-canvas />
+    } @placeholder {
+      <div class="map-placeholder" role="status" [attr.aria-label]="store.t().mapLoading">
+        <span>{{ store.t().mapLoading }}</span>
+      </div>
+    }
+  </main>
 
   <div class="app-overlay-bottom-start">
     <app-kpi-bar />

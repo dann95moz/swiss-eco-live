@@ -7,7 +7,7 @@
   inset-block-start: 4.5rem;
   inset-inline-end: 0.75rem;
   inline-size: min(22rem, calc(100dvw - 1.5rem));
-  max-block-size: calc(100dvb - 9rem);
+  max-block-size: calc(100dvb - 10.5rem);
   display: flex;
   flex-direction: column;
   background-color: var(--sel-surface);
@@ -43,8 +43,8 @@
 
 .inspector-close {
   flex-shrink: 0;
-  inline-size: 2rem;
-  block-size: 2rem;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -115,7 +115,7 @@
 
 .card-tag {
   font-family: var(--sel-font-mono);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   color: var(--sel-accent-text);
@@ -146,7 +146,7 @@
 }
 
 .metric-grid dt {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--sel-text-muted);
 }
 
@@ -183,7 +183,7 @@
 
 .spatial-title {
   margin: 0;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--sel-accent);
   text-transform: uppercase;
@@ -206,6 +206,9 @@
 
 .tech-details summary {
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  min-block-size: 1.75rem;
   font-weight: 600;
   color: var(--sel-text-muted);
   user-select: none;
@@ -224,11 +227,24 @@
 
 @media (max-width: 640px) {
   .inspector-drawer {
-    inset-block-start: auto;
-    inset-block-end: 0.75rem;
-    inset-inline: 0.75rem;
+    inset: auto 0.75rem 0.5rem;
     inline-size: auto;
-    max-block-size: 48dvb;
+    max-block-size: min(44dvb, 18rem);
+  }
+}
+
+@media (max-height: 500px) {
+  .inspector-drawer {
+    inset: auto 0.75rem 3.5rem auto;
+    inline-size: min(21rem, calc(100dvw - 1.5rem));
+    max-block-size: calc(100dvb - 11.25rem);
+  }
+}
+
+@media (pointer: coarse) {
+  .inspector-close {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
   }
 }
 

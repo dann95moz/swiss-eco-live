@@ -78,7 +78,9 @@ export class EcoMapStore {
     createInitialOverlayStates(),
   );
   readonly layersPanelOpen = signal<boolean>(
-    typeof window === 'undefined' ? true : window.innerWidth >= 768,
+    typeof window === 'undefined'
+      ? true
+      : window.innerWidth >= 900 && window.innerHeight >= 560,
   );
 
   readonly telemetryStations = signal<readonly StationTelemetry[]>([]);
@@ -164,6 +166,7 @@ export class EcoMapStore {
     this.locale.set(locale);
     if (typeof document !== 'undefined') {
       document.documentElement.lang = locale;
+      document.title = TRANSLATIONS[locale].pageTitle;
     }
     this.statusAnnouncement.set(TRANSLATIONS[locale].announceLocaleChanged);
   }
@@ -183,6 +186,11 @@ export class EcoMapStore {
     if (!preset) {
       return;
     }
+    this.pinCoord.set(null);
+    this.pinLabel.set(null);
+    this.inspectorHeading.set(null);
+    this.selectedStation.set(null);
+    this.inspectorOpen.set(false);
     this.activePreset.set(id);
     this.presetRequest.update((prev) => ({ preset, seq: prev.seq + 1 }));
     const t = this.t();
@@ -309,10 +317,13 @@ export class EcoMapStore {
     this.identifyError.set(null);
     this.identifyStatus.set(features.length > 0 ? 'loaded' : 'empty');
     const t = this.t();
+    const nearest = this.nearestMeteoStation();
     this.statusAnnouncement.set(
       features.length > 0
         ? `${t.announceInspectorLoaded} ${features.length}`
-        : t.announceInspectorEmpty,
+        : nearest
+          ? `${t.nearestStationTag}: ${nearest.station.stationName}`
+          : t.announceInspectorEmpty,
     );
   }
 
@@ -344,6 +355,7 @@ export class EcoMapStore {
       this.locale.set(parsed.lang);
       if (typeof document !== 'undefined') {
         document.documentElement.lang = parsed.lang;
+        document.title = TRANSLATIONS[parsed.lang].pageTitle;
       }
     }
     if (parsed.basemap) {

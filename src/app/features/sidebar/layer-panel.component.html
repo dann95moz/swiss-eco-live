@@ -3,7 +3,7 @@
     type="button"
     class="panel-toggle"
     [attr.aria-expanded]="store.layersPanelOpen()"
-    aria-controls="layer-panel-body"
+    [attr.aria-controls]="store.layersPanelOpen() ? 'layer-panel-body' : null"
     (click)="store.toggleLayersPanel()"
   >
     <span class="panel-toggle-title">
@@ -86,6 +86,7 @@
                 max="100"
                 step="5"
                 [value]="toPercent(state.opacity)"
+                [attr.aria-valuetext]="toPercent(state.opacity) + '%'"
                 [attr.aria-label]="store.t().overlays[layer.id] + ' ' + store.t().opacityAriaSuffix"
                 (input)="onOpacityInput(layer.id, $any($event.target).value)"
               />

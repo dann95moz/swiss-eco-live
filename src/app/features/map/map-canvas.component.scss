@@ -10,3 +10,8 @@
   block-size: 100%;
   background-color: var(--sel-canvas-bg);
 }
+
+.map-host:focus-visible {
+  outline: 3px solid var(--sel-focus);
+  outline-offset: -3px;
+}

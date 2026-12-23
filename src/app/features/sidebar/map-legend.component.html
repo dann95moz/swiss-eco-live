@@ -10,7 +10,16 @@
         <span class="legend-label">{{ resolveLabel(stop) }}</span>
       </li>
     }
+    @if (store.activeMetric() === 'temp' || store.activeMetric() === 'anomaly') {
+      <li class="legend-item">
+        <span class="legend-swatch" style="background-color: #64748b" aria-hidden="true"></span>
+        <span class="legend-label">{{ store.t().legendNoData }}</span>
+      </li>
+    }
   </ul>
+  @if (store.activeMetric() === 'hydro') {
+    <p class="legend-note">{{ store.t().hydroEmptyHint }}</p>
+  }
   <p class="legend-note">
     <span class="legend-ring" aria-hidden="true"></span>
     <span>{{ store.t().legendBlnRing }}</span>

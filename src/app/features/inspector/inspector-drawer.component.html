@@ -16,7 +16,7 @@
         type="button"
         class="inspector-close"
         [attr.aria-label]="store.t().inspectorCloseAria"
-        (click)="store.closeInspector()"
+        (click)="closeAndRestoreFocus()"
       >
         ×
       </button>
@@ -86,7 +86,7 @@
             <dl class="metric-grid">
               <div>
                 <dt>{{ store.t().waterBody }}</dt>
-                <dd>{{ station.waterBodyType ?? '—' }}</dd>
+                <dd>{{ formatWaterBody(station.waterBodyType) }}</dd>
               </div>
               <div>
                 <dt>{{ store.t().quantileClass }}</dt>
@@ -96,7 +96,7 @@
             @if (station.hydroUrl; as hydroUrl) {
               <a
                 class="card-link"
-                [href]="hydroUrl"
+                [href]="localizeHydroUrl(hydroUrl)"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -192,10 +192,15 @@
                 @case ('solar') {
                   <article class="feature-card">
                     <div class="card-head">
-                      <span class="card-tag">{{ store.t().sourceTags.bfe }} Solar</span>
+                      <span class="card-tag">{{ store.t().sourceTags.solarCard }}</span>
                       <span class="card-class">{{ store.t().classPrefix }} {{ card.suitabilityClass ?? '—' }} · {{ formatSuitability(card.suitabilityLabel) }}</span>
                     </div>
-                    <h3 class="card-title">{{ card.layerName }}</h3>
+                    <h3 class="card-title">
+                      {{ store.t().overlays['bfe-solar'] }}
+                      @if (card.gwrEgid) {
+                        · EGID {{ card.gwrEgid }}
+                      }
+                    </h3>
                     <dl class="metric-grid">
                       <div>
                         <dt>{{ store.t().potential }}</dt>
@@ -269,7 +274,7 @@
                 @case ('park') {
                   <article class="feature-card">
                     <div class="card-head">
-                      <span class="card-tag">{{ store.t().sourceTags.bafu }} Park</span>
+                      <span class="card-tag">{{ store.t().sourceTags.parkCard }}</span>
                       <span class="card-class">{{ card.category }}</span>
                     </div>
                     <h3 class="card-title">{{ card.name }}</h3>
@@ -288,7 +293,7 @@
                 @case ('forest') {
                   <article class="feature-card">
                     <div class="card-head">
-                      <span class="card-tag">{{ store.t().sourceTags.bafu }} Forest</span>
+                      <span class="card-tag">{{ store.t().sourceTags.forestCard }}</span>
                       <span class="card-class">{{ card.objectNumber }}</span>
                     </div>
                     <h3 class="card-title">{{ card.name }}</h3>

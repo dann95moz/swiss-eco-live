@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, forkJoin, map, type Observable, of, timeout } from 'rxjs';
+import { catchError, forkJoin, map, type Observable, of, shareReplay, timeout } from 'rxjs';
 
 export type TelemetryMetric =
   | 'temp'
@@ -354,6 +354,10 @@ export function mergeLiveReadings(
 
     updatedCount += 1;
     const tempC = tempReading?.value ?? station.tempC;
+    const tempAnomalyC =
+      station.tempAnomalyC !== null && station.tempC !== null && tempC !== null
+        ? Math.round((station.tempAnomalyC + (tempC - station.tempC)) * 100) / 100
+        : station.tempAnomalyC;
     const humidityPct = humReading?.value ?? station.humidityPct;
     const dewPointC = computeDewPointC(tempC, humidityPct);
     const fogRisk = computeFogRisk(tempC, dewPointC);
@@ -377,6 +381,7 @@ export function mergeLiveReadings(
     return {
       ...station,
       tempC,
+      tempAnomalyC,
       solarWm2: radReading?.value ?? station.solarWm2,
       precipMm: precipReading?.value ?? station.precipMm,
       windKmh: windReading?.value ?? station.windKmh,
@@ -393,8 +398,12 @@ export function mergeLiveReadings(
 @Injectable({ providedIn: 'root' })
 export class TelemetryService {
   private readonly http = inject(HttpClient);
+  private cachedBundle$: Observable<TelemetryBundle> | null = null;
 
   loadTelemetry(): Observable<TelemetryBundle> {
+    if (this.cachedBundle$) {
+      return this.cachedBundle$;
+    }
     const fetchLive = (
       url: string,
       bounds: readonly [number, number],
@@ -405,7 +414,7 @@ export class TelemetryService {
         catchError(() => of(null)),
       );
 
-    return forkJoin({
+    this.cachedBundle$ = forkJoin({
       snapshotText: this.http.get(SNAPSHOT_STATIONS_URL, { responseType: 'text' }).pipe(
         catchError(() => of('')),
       ),
@@ -473,6 +482,8 @@ export class TelemetryService {
           liveUpdatedCount: merged.updatedCount,
         };
       }),
+      shareReplay(1),
     );
+    return this.cachedBundle$;
   }
 }

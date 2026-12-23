@@ -177,7 +177,9 @@ export function parseIdentifyResponse(raw: unknown): readonly IdentifyFeatureCar
     return [];
   }
 
-  const cards: IdentifyFeatureCard[] = [];
+  const solarCards: SolarIdentifyCard[] = [];
+  const otherCards: IdentifyFeatureCard[] = [];
+  const seenKeys = new Set<string>();
 
   for (const item of raw['results']) {
     if (!isRecord(item)) {
@@ -192,17 +194,22 @@ export function parseIdentifyResponse(raw: unknown): readonly IdentifyFeatureCar
     }
 
     if (layerBodId === 'ch.bfe.solarenergie-eignung-daecher') {
+      const electricityKwhYr = asFiniteNumber(attrs['stromertrag']);
+      const areaM2 = asFiniteNumber(attrs['flaeche']);
+      if (electricityKwhYr === null && areaM2 === null) {
+        continue;
+      }
       const rawClassText = asString(attrs['klasse_text']);
       const suitabilityLabel = stripHtmlTags(rawClassText.split('##')[0] ?? '') || '—';
-      cards.push({
+      solarCards.push({
         kind: 'solar',
         layerName: layerName || 'Roof Solar Suitability',
         buildingId: asFiniteNumber(attrs['building_id']),
         gwrEgid: asFiniteNumber(attrs['gwr_egid']),
-        areaM2: asFiniteNumber(attrs['flaeche']),
+        areaM2,
         suitabilityClass: asFiniteNumber(attrs['klasse']),
         suitabilityLabel,
-        electricityKwhYr: asFiniteNumber(attrs['stromertrag']),
+        electricityKwhYr,
         radiationKwhM2Yr: asFiniteNumber(attrs['mstrahlung']),
         azimuthDeg: asFiniteNumber(attrs['ausrichtung']),
         tiltDeg: asFiniteNumber(attrs['neigung']),
@@ -212,11 +219,15 @@ export function parseIdentifyResponse(raw: unknown): readonly IdentifyFeatureCar
 
     if (layerBodId === 'ch.bafu.bundesinventare-bln') {
       const name = stripHtmlTags(asString(attrs['bln_name']) || asString(attrs['label']));
-      cards.push({
+      const objectNumber = asFiniteNumber(attrs['bln_obj']);
+      const key = `bln:${objectNumber ?? ''}:${name.toLowerCase()}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      otherCards.push({
         kind: 'bln',
         layerName: layerName || 'BLN Landscape',
         name: name || 'Protected Landscape',
-        objectNumber: asFiniteNumber(attrs['bln_obj']),
+        objectNumber,
         areaHa: asFiniteNumber(attrs['bln_fl']),
         sheetUrl: asSafeHttpsUrl(attrs['linkurldescription']),
       });
@@ -225,13 +236,17 @@ export function parseIdentifyResponse(raw: unknown): readonly IdentifyFeatureCar
 
     if (layerBodId === 'ch.bafu.schutzgebiete-paerke_nationaler_bedeutung') {
       const name = stripHtmlTags(asString(attrs['name']));
+      const objectNumber = asFiniteNumber(attrs['objektnummer']);
+      const key = `park:${objectNumber ?? ''}:${name.toLowerCase()}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
       const shapeArea = asFiniteNumber(attrs['shape_area']);
-      cards.push({
+      otherCards.push({
         kind: 'park',
         layerName: layerName || 'Swiss Park',
         name: name || 'Protected Park',
         category: stripHtmlTags(asString(attrs['kategorie']) || asString(attrs['zone'])) || '—',
-        objectNumber: asFiniteNumber(attrs['objektnummer']),
+        objectNumber,
         areaKm2: shapeArea !== null ? shapeArea / 1_000_000 : null,
       });
       continue;
@@ -239,32 +254,39 @@ export function parseIdentifyResponse(raw: unknown): readonly IdentifyFeatureCar
 
     if (layerBodId === 'ch.bafu.waldreservate') {
       const name = stripHtmlTags(asString(attrs['name']));
+      const objectNumber = stripHtmlTags(asString(attrs['objnummer'])) || '—';
+      const key = `forest:${objectNumber}:${name.toLowerCase()}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
       const mcpfe =
         stripHtmlTags(asString(attrs['mcpfe_class_fr']) || asString(attrs['mcpfe_class_de'])) ||
         '—';
-      cards.push({
+      otherCards.push({
         kind: 'forest',
         layerName: layerName || 'Forest Reserve',
         name: name || 'Forest Reserve',
-        objectNumber: stripHtmlTags(asString(attrs['objnummer'])) || '—',
+        objectNumber,
         areaHa: asFiniteNumber(attrs['gesflaeche']),
         mcpfeClass: mcpfe,
       });
     }
   }
 
-  return cards;
+  solarCards.sort((a, b) => (b.electricityKwhYr ?? 0) - (a.electricityKwhYr ?? 0));
+  return [...solarCards.slice(0, 5), ...otherCards];
 }
 
 @Injectable({ providedIn: 'root' })
 export class GeoAdminService {
   private readonly http = inject(HttpClient);
 
-  searchLocations(query: string): Observable<readonly SearchSuggestion[]> {
+  searchLocations(query: string, lang: 'en' | 'fr' = 'en'): Observable<readonly SearchSuggestion[]> {
+    const sanitized = query.replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim();
     const params = new HttpParams()
-      .set('searchText', query.trim())
+      .set('searchText', sanitized)
       .set('type', 'locations')
       .set('sr', '2056')
+      .set('lang', lang)
       .set('limit', '7');
 
     return this.http
@@ -282,7 +304,8 @@ export class GeoAdminService {
       .set('geometry', `${easting.toFixed(1)},${northing.toFixed(1)}`)
       .set('imageDisplay', `${Math.max(1, Math.round(width))},${Math.max(1, Math.round(height))},96`)
       .set('mapExtent', `${minE.toFixed(1)},${minN.toFixed(1)},${maxE.toFixed(1)},${maxN.toFixed(1)}`)
-      .set('tolerance', '12')
+      .set('tolerance', '10')
+      .set('limit', '15')
       .set('layers', `all:${params.layerIds.join(',')}`)
       .set('sr', '2056')
       .set('returnGeometry', 'false')

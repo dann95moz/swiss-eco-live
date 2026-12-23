@@ -6,7 +6,6 @@ import Point from 'ol/geom/Point';
 import type TileLayer from 'ol/layer/Tile';
 import VectorLayer from 'ol/layer/Vector';
 import OlMap from 'ol/Map';
-import type TileWMS from 'ol/source/TileWMS';
 import VectorSource from 'ol/source/Vector';
 import type WMTS from 'ol/source/WMTS';
 import CircleStyle from 'ol/style/Circle';
@@ -34,6 +33,7 @@ import {
   type OverlayId,
   type OverlayLayerState,
   THEMATIC_OVERLAYS,
+  type ThematicLayer,
 } from '../../core/gis/thematic-layers';
 import type { CursorCoordinates } from '../../state/eco-map.store';
 
@@ -76,7 +76,7 @@ export class MapEngineService {
   private map: OlMap | null = null;
   private hostElement: HTMLElement | null = null;
   private readonly basemapLayers = new Map<BasemapId, TileLayer<WMTS>>();
-  private readonly overlayLayers = new Map<OverlayId, TileLayer<WMTS | TileWMS>>();
+  private readonly overlayLayers = new Map<OverlayId, ThematicLayer>();
   private stationsSource: VectorSource<Feature<Point>> | null = null;
   private stationsLayer: VectorLayer<VectorSource<Feature<Point>>> | null = null;
   private activeMetric: TelemetryMetric = 'temp';
@@ -313,6 +313,27 @@ export class MapEngineService {
     this.basemapLayers.forEach((layer, key) => {
       layer.setVisible(key === id);
     });
+  }
+
+  updateControlLabels(zoomIn: string, zoomOut: string, attributions: string): void {
+    if (!this.hostElement) {
+      return;
+    }
+    const zoomInBtn = this.hostElement.querySelector<HTMLButtonElement>('.ol-zoom-in');
+    if (zoomInBtn) {
+      zoomInBtn.title = zoomIn;
+      zoomInBtn.setAttribute('aria-label', zoomIn);
+    }
+    const zoomOutBtn = this.hostElement.querySelector<HTMLButtonElement>('.ol-zoom-out');
+    if (zoomOutBtn) {
+      zoomOutBtn.title = zoomOut;
+      zoomOutBtn.setAttribute('aria-label', zoomOut);
+    }
+    const attrBtn = this.hostElement.querySelector<HTMLButtonElement>('.ol-attribution button');
+    if (attrBtn) {
+      attrBtn.title = attributions;
+      attrBtn.setAttribute('aria-label', attributions);
+    }
   }
 
   syncOverlays(states: Record<OverlayId, OverlayLayerState>): void {

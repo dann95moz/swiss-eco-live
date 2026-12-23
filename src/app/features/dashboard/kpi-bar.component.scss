@@ -21,7 +21,7 @@
 
 .freshness-pill {
   font-family: var(--sel-font-mono);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #7c2d12;
   background-color: rgba(234, 88, 12, 0.12);
@@ -48,7 +48,7 @@
 
 .kpi-label {
   font-family: var(--sel-font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--sel-text-muted);
 }
@@ -61,12 +61,12 @@
 
 .kpi-sub {
   font-family: var(--sel-font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--sel-text-muted);
 }
 
 .fog-badge {
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #1e3a8a;
   background-color: rgba(59, 130, 246, 0.14);

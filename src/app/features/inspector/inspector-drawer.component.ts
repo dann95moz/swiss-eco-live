@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, HostListener, inject } from '@angular/core';
 import { formatLv95, formatWgs84 } from '../../core/gis/gis-catalog';
 import { EcoMapStore } from '../../state/eco-map.store';
 
@@ -10,12 +10,39 @@ import { EcoMapStore } from '../../state/eco-map.store';
 })
 export class InspectorDrawerComponent {
   protected readonly store = inject(EcoMapStore);
+  private previousFocus: HTMLElement | null = null;
+  private wasOpen = false;
+
+  constructor() {
+    effect(() => {
+      const open = this.store.inspectorOpen();
+      if (open && !this.wasOpen && typeof document !== 'undefined') {
+        const active = document.activeElement;
+        this.previousFocus = active instanceof HTMLElement ? active : null;
+      }
+      this.wasOpen = open;
+    });
+  }
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
     if (this.store.inspectorOpen()) {
-      this.store.closeInspector();
+      this.closeAndRestoreFocus();
     }
+  }
+
+  protected closeAndRestoreFocus(): void {
+    this.store.closeInspector();
+    if (typeof document === 'undefined') {
+      return;
+    }
+    const target =
+      this.previousFocus && this.previousFocus.isConnected && this.previousFocus !== document.body
+        ? this.previousFocus
+        : document.getElementById('swiss-search-input') ??
+          document.getElementById('swiss-map-canvas');
+    this.previousFocus = null;
+    queueMicrotask(() => target?.focus());
   }
 
   protected formatCoordLv95(e: number, n: number): string {
@@ -35,6 +62,25 @@ export class InspectorDrawerComponent {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });
+  }
+
+  protected formatWaterBody(raw: string | null): string {
+    if (!raw) {
+      return '—';
+    }
+    const lower = raw.trim().toLowerCase();
+    if (lower === 'river' || lower === 'rivière') {
+      return this.store.t().waterBodyTypes.river;
+    }
+    if (lower === 'lake' || lower === 'lac') {
+      return this.store.t().waterBodyTypes.lake;
+    }
+    return raw;
+  }
+
+  protected localizeHydroUrl(url: string): string {
+    const lang = this.store.locale();
+    return url.replace(/\/(en|fr|de|it)\//, `/${lang}/`);
   }
 
   protected estimateSolarChfYr(kwhYr: number | null): string {

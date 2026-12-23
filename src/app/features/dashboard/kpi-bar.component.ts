@@ -15,6 +15,20 @@ export class KpiBarComponent {
     if (!raw) {
       return '—';
     }
+    const parsed = new Date(raw);
+    if (!Number.isNaN(parsed.getTime())) {
+      try {
+        const formatted = new Intl.DateTimeFormat(this.store.locale() === 'fr' ? 'fr-CH' : 'en-GB', {
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZone: 'Europe/Zurich',
+          hour12: false,
+        }).format(parsed);
+        return `${formatted} CET`;
+      } catch {
+        // Fallback below
+      }
+    }
     const match = raw.match(/T(\d{2}:\d{2})/);
     return match ? `${match[1]} UTC` : raw;
   });
@@ -23,6 +37,7 @@ export class KpiBarComponent {
     if (value === null || value === undefined || !Number.isFinite(value)) {
       return '—';
     }
-    return `${value.toFixed(1)}°C`;
+    const intlLocale = this.store.locale() === 'fr' ? 'fr-CH' : 'en-CH';
+    return `${value.toLocaleString(intlLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}°C`;
   }
 }

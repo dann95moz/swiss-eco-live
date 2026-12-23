@@ -59,9 +59,10 @@ const MOCK_IDENTIFY_RESPONSE = {
 };
 
 test.describe('SwissEcoLive E2E', () => {
-  test('renders LV95 map canvas with zero page errors and zero out-of-bounds WMTS tile indices', async ({
+  test('renders LV95 map canvas with zero page errors, zero negative WMTS indices, and zero desktop HUD collisions', async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     const pageErrors: string[] = [];
     const negativeWmtsUrls: string[] = [];
 
@@ -83,65 +84,100 @@ test.describe('SwissEcoLive E2E', () => {
 
     await expect(page.getByTestId('freshness-badge')).toBeVisible({ timeout: 15_000 });
 
-    // Switch to Romandy preset & enable BLN overlay (previously triggered 22x 404 col=-1 WMTS requests)
+    // Verify scale-line and KPI bar do not overlap on desktop 1440x900
+    const scaleBox = await page.locator('.ol-scale-line').boundingBox();
+    const kpiBox = await page.locator('.kpi-bar').boundingBox();
+    if (scaleBox && kpiBox) {
+      expect(scaleBox.x + scaleBox.width).toBeLessThanOrEqual(kpiBox.x);
+    }
+
+    // Switch to Romandy preset & enable BLN overlay (guards against out-of-bounds WMTS col=-1 404s)
     await page.getByRole('button', { name: 'Romandy' }).click();
-    await page.getByLabel('BLN Landscapes').check();
-    await page.waitForTimeout(800);
+    await page.getByRole('checkbox', { name: 'BLN Landscapes' }).check();
+    await page.waitForTimeout(600);
 
     expect(pageErrors).toEqual([]);
     expect(negativeWmtsUrls).toEqual([]);
   });
 
-  test('switches EN/FR cleanly, deduplicates & formats search, localizes solar card, and clears search on preset', async ({
+  test('switches EN/FR cleanly, sanitizes & deduplicates search, avoids phantom identify, and clears inspector on preset', async ({
     page,
   }) => {
-    await page.route('**/SearchServer**', (route) =>
-      route.fulfill({ json: MOCK_SEARCH_RESPONSE }),
-    );
-    await page.route('**/MapServer/identify**', (route) =>
-      route.fulfill({ json: MOCK_IDENTIFY_RESPONSE }),
-    );
+    const searchUrls: string[] = [];
+    let identifyCount = 0;
+
+    await page.route('**/SearchServer**', (route) => {
+      searchUrls.push(route.request().url());
+      return route.fulfill({ json: MOCK_SEARCH_RESPONSE });
+    });
+    await page.route('**/MapServer/identify**', (route) => {
+      identifyCount += 1;
+      return route.fulfill({ json: MOCK_IDENTIFY_RESPONSE });
+    });
 
     await page.goto('/');
     await expect(page.getByTestId('freshness-badge')).toBeVisible({ timeout: 15_000 });
 
-    // Switch to French and verify localized badges & KPI units
+    // Switch to French and verify localized title, map aria-label, badges & KPI units
     await page.getByRole('button', { name: 'FR', exact: true }).click();
+    await expect(page).toHaveTitle(/WebGIS environnemental suisse/);
+    await expect(page.locator('#swiss-map-canvas')).toHaveAttribute(
+      'aria-label',
+      /Carte interactive de la Suisse/,
+    );
     await expect(page.getByRole('button', { name: /Couches/ })).toBeVisible();
     await expect(page.getByText('OFEN', { exact: true })).toBeVisible();
     await expect(page.locator('.kpi-bar')).toContainText('HR');
     await expect(page.locator('.kpi-bar')).toContainText('IFP');
 
-    // Search and verify deduplication + pipe/comma cleanup
+    // Sanitize angle brackets in hostile search query
     const searchInput = page.getByRole('combobox');
-    await searchInput.fill('Lausanne');
+    await searchInput.fill('<script>Lausanne</script>');
+    await expect(page.getByRole('option')).toHaveCount(2);
+    expect(searchUrls[searchUrls.length - 1]).not.toContain('%3C');
+    expect(searchUrls[searchUrls.length - 1]).not.toContain('<');
 
+    // Verify deduplication + pipe/comma cleanup
     const options = page.getByRole('option');
-    await expect(options).toHaveCount(2);
     await expect(options.nth(1)).toContainText('Fribourg / Freiburg (FR) - Fribourg, Düdingen, Tafers');
 
     // Select first suggestion and verify localized inspector card
     await options.first().click();
     const inspector = page.getByRole('complementary');
     await expect(inspector).toBeVisible();
-    await expect(inspector).toContainText('OFEN Solar');
+    await expect(inspector).toContainText('OFEN Solaire');
     await expect(inspector).toContainText('Très bon');
     await expect(inspector).toContainText('kWh/an');
 
-    // Clicking a region preset clears the stale search text
+    // Close inspector and switch locale: must NOT trigger phantom MapServer/identify
+    await page.getByRole('button', { name: /Fermer l’inspecteur/ }).click();
+    await expect(inspector).toBeHidden();
+    const identifyCountBeforeLocaleSwitch = identifyCount;
+    await page.getByRole('button', { name: 'EN', exact: true }).click();
+    await page.waitForTimeout(300);
+    expect(identifyCount).toBe(identifyCountBeforeLocaleSwitch);
+
+    // Re-open via search then click Neuchâtel preset: clears search input AND closes inspector
+    await searchInput.fill('Lausanne');
+    await page.getByRole('option').first().click();
+    await expect(inspector).toBeVisible();
     await page.getByRole('button', { name: 'Neuchâtel' }).click();
     await expect(searchInput).toHaveValue('');
+    await expect(inspector).toBeHidden();
   });
 
-  test('syncs basemap, metric, locale, and layers to URL permalink and restores state on reload', async ({
+  test('syncs permalink state across reload and degrades cleanly on malformed URLs', async ({
     page,
   }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
     await page.goto('/');
     await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15_000 });
 
     await page.getByRole('button', { name: 'Topo', exact: true }).click();
     await page.getByRole('button', { name: 'Wind', exact: true }).click();
-    await page.getByLabel('BLN Landscapes').check();
+    await page.getByRole('checkbox', { name: 'BLN Landscapes' }).check();
     await page.getByRole('button', { name: 'FR', exact: true }).click();
 
     await expect
@@ -169,28 +205,179 @@ test.describe('SwissEcoLive E2E', () => {
       'true',
     );
     await expect(page.getByRole('checkbox', { name: 'Paysages IFP / BLN' })).toBeChecked();
+
+    // Malformed URL degrades cleanly without crash
+    await page.goto('/?e=abc&n=-999&z=999&basemap=invalid&metric=nope&lang=de&layers=fake,bafu-bln');
+    await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15_000 });
+    expect(pageErrors).toEqual([]);
   });
 
-  test('mobile viewport (390x844): Layers toggle is clickable without header occlusion and has zero horizontal overflow', async ({
+  test('mobile portrait (390x844 and 360x640): zero overflow, zero zoom collision, and Layers never overlaps header', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    for (const vp of [
+      { width: 390, height: 844 },
+      { width: 360, height: 640 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.goto('/');
+      await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15_000 });
+
+      const overflowX = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(overflowX).toBe(false);
+
+      const layersToggle = page.getByRole('button', { name: /Layers/ });
+      await expect(layersToggle).toBeVisible();
+
+      // Verify Layers does NOT collide horizontally with zoom-out button even on 360px
+      const toggleBox = await layersToggle.boundingBox();
+      const zoomOutBox = await page.locator('.ol-zoom-out').boundingBox();
+      expect(toggleBox).not.toBeNull();
+      expect(zoomOutBox).not.toBeNull();
+      if (toggleBox && zoomOutBox) {
+        expect(toggleBox.x + toggleBox.width).toBeLessThan(zoomOutBox.x);
+      }
+
+      await layersToggle.click();
+      await expect(page.locator('#layer-panel-body')).toBeVisible();
+
+      // Verify opened Layers panel does NOT overlap <header>
+      const headerBox = await page.locator('header.app-overlay-top').boundingBox();
+      const panelBox = await page.locator('.layer-panel').boundingBox();
+      if (headerBox && panelBox) {
+        expect(panelBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height - 2);
+      }
+
+      const windBtn = page.getByRole('button', { name: 'Wind', exact: true });
+      await windBtn.click();
+      await expect(windBtn).toHaveAttribute('aria-pressed', 'true');
+    }
+  });
+
+  test('mobile landscape (844x390): Layers starts collapsed and Inspector does not occlude FR/EN header buttons', async ({
+    page,
+  }) => {
+    await page.route('**/SearchServer**', (route) =>
+      route.fulfill({ json: MOCK_SEARCH_RESPONSE }),
+    );
+    await page.route('**/MapServer/identify**', (route) =>
+      route.fulfill({ json: MOCK_IDENTIFY_RESPONSE }),
+    );
+
+    await page.setViewportSize({ width: 844, height: 390 });
     await page.goto('/');
     await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15_000 });
 
-    const overflowX = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    // Layers must start collapsed in 390px height landscape
+    await expect(page.locator('#layer-panel-body')).toBeHidden();
+
+    // Open Inspector via search and verify FR/EN remain physically clickable (unoccluded)
+    const searchInput = page.getByRole('combobox');
+    await searchInput.fill('Lausanne');
+    await page.getByRole('option').first().click();
+    await expect(page.getByRole('complementary')).toBeVisible();
+
+    const frBtn = page.getByRole('button', { name: 'FR', exact: true });
+    await frBtn.click();
+    await expect(frBtn).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('keyboard accessibility: logical Tab order, focusable map, and focus restored on Escape & Clear search', async ({
+    page,
+  }) => {
+    await page.route('**/SearchServer**', (route) =>
+      route.fulfill({ json: MOCK_SEARCH_RESPONSE }),
     );
-    expect(overflowX).toBe(false);
+    await page.route('**/MapServer/identify**', (route) =>
+      route.fulfill({ json: MOCK_IDENTIFY_RESPONSE }),
+    );
 
-    // Playwright's click() fails if the <header> occludes the Layers button
-    const layersToggle = page.getByRole('button', { name: /Layers/ });
-    await expect(layersToggle).toBeVisible();
-    await layersToggle.click();
+    await page.goto('/');
+    await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15_000 });
 
-    await expect(page.locator('#layer-panel-body')).toBeVisible();
-    const windBtn = page.getByRole('button', { name: 'Wind', exact: true });
-    await windBtn.click();
-    await expect(windBtn).toHaveAttribute('aria-pressed', 'true');
+    // Map canvas is keyboard-focusable for OpenLayers KeyboardPan/KeyboardZoom
+    await expect(page.locator('#swiss-map-canvas')).toHaveAttribute('tabindex', '0');
+
+    // First Tab lands in header search input (not bottom-left zoom)
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#swiss-search-input')).toBeFocused();
+
+    // Keyboard search + ArrowDown + Enter opens inspector; Escape closes AND preserves focus (not BODY)
+    await page.keyboard.type('Lausanne');
+    await expect(page.getByRole('option')).toHaveCount(2);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('complementary')).toBeVisible();
+
+    await page.locator('.inspector-close').focus();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('complementary')).toBeHidden();
+    const activeTagAfterEscape = await page.evaluate(() => document.activeElement?.tagName);
+    expect(activeTagAfterEscape).not.toBe('BODY');
+
+    // Clear search button restores focus to #swiss-search-input (not BODY)
+    await page.locator('#swiss-search-input').fill('Bern');
+    await page.getByRole('button', { name: 'Clear search' }).click();
+    await expect(page.locator('#swiss-search-input')).toBeFocused();
+  });
+
+  test('caps urban Identify solar roof cards to 5, drops empty solar cards, and deduplicates forest reserves', async ({
+    page,
+  }) => {
+    const manyResults = [
+      // 1 empty solar card (must be dropped)
+      {
+        layerBodId: 'ch.bfe.solarenergie-eignung-daecher',
+        layerName: 'Empty Roof',
+        attributes: { flaeche: null, stromertrag: null },
+      },
+      // 12 valid solar cards (must be capped to top 5)
+      ...Array.from({ length: 12 }, (_, idx) => ({
+        layerBodId: 'ch.bfe.solarenergie-eignung-daecher',
+        layerName: 'Roof Solar',
+        attributes: {
+          building_id: 1000 + idx,
+          gwr_egid: 2000 + idx,
+          flaeche: 50 + idx,
+          klasse: 4,
+          klasse_text: 'Sehr gut',
+          stromertrag: 5000 + idx * 1000,
+          mstrahlung: 1200,
+          ausrichtung: 180,
+          neigung: 25,
+        },
+      })),
+      // 2 duplicate forest reserves (must be deduplicated to 1)
+      {
+        layerBodId: 'ch.bafu.waldreservate',
+        layerName: 'Forest Reserves',
+        attributes: { name: 'Petits Plats', objnummer: '160_VD_P42', gesflaeche: 18.6 },
+      },
+      {
+        layerBodId: 'ch.bafu.waldreservate',
+        layerName: 'Forest Reserves',
+        attributes: { name: 'Petits Plats', objnummer: '160_VD_P42', gesflaeche: 18.6 },
+      },
+    ];
+
+    await page.route('**/SearchServer**', (route) =>
+      route.fulfill({ json: MOCK_SEARCH_RESPONSE }),
+    );
+    await page.route('**/MapServer/identify**', (route) =>
+      route.fulfill({ json: { results: manyResults } }),
+    );
+
+    await page.goto('/');
+    await expect(page.getByTestId('freshness-badge')).toBeVisible({ timeout: 15_000 });
+
+    await page.getByRole('combobox').fill('Lausanne');
+    await page.getByRole('option').first().click();
+
+    const inspector = page.getByRole('complementary');
+    await expect(inspector).toBeVisible();
+    await expect(inspector.locator('.card-tag', { hasText: 'BFE Solar' })).toHaveCount(5);
+    await expect(inspector.locator('.card-tag', { hasText: 'BAFU Forest' })).toHaveCount(1);
   });
 });

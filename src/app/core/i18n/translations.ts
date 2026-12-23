@@ -9,6 +9,11 @@ export interface MetricTranslation {
 }
 
 export interface TranslationBundle {
+  readonly pageTitle: string;
+  readonly mapRegionAria: string;
+  readonly zoomInTip: string;
+  readonly zoomOutTip: string;
+  readonly attributionsTip: string;
   readonly mapLoading: string;
   readonly coordBarAria: string;
   readonly mapControlsAria: string;
@@ -53,6 +58,8 @@ export interface TranslationBundle {
   readonly legendBlnRing: string;
   readonly legendRiver: string;
   readonly legendLake: string;
+  readonly legendNoData: string;
+  readonly hydroEmptyHint: string;
   readonly layersHint: string;
   readonly opacity: string;
   readonly opacityAriaSuffix: string;
@@ -70,6 +77,13 @@ export interface TranslationBundle {
     readonly bfe: string;
     readonly bafu: string;
     readonly meteoswiss: string;
+    readonly solarCard: string;
+    readonly parkCard: string;
+    readonly forestCard: string;
+  };
+  readonly waterBodyTypes: {
+    readonly river: string;
+    readonly lake: string;
   };
   readonly solarSuitability: {
     readonly excellent: string;
@@ -131,6 +145,11 @@ export interface TranslationBundle {
 
 export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
   en: {
+    pageTitle: 'SwissEcoLive — Swiss Environmental WebGIS (EPSG:2056)',
+    mapRegionAria: 'Interactive Swiss map in EPSG:2056',
+    zoomInTip: 'Zoom in',
+    zoomOutTip: 'Zoom out',
+    attributionsTip: 'Attributions',
     mapLoading: 'Loading Swiss LV95 map…',
     coordBarAria: 'Cursor coordinates and zoom level',
     mapControlsAria: 'Map controls',
@@ -183,6 +202,8 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     legendBlnRing: 'Gold ring = inside BLN zone',
     legendRiver: 'River',
     legendLake: 'Lake',
+    legendNoData: 'No data',
+    hydroEmptyHint: 'Zoom out or select Switzerland to view national BAFU river stations.',
     layersHint: 'Click any station, roof, or protected zone to inspect details.',
     opacity: 'Opacity',
     opacityAriaSuffix: 'opacity',
@@ -214,6 +235,13 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       bfe: 'BFE',
       bafu: 'BAFU',
       meteoswiss: 'MeteoSwiss',
+      solarCard: 'BFE Solar',
+      parkCard: 'BAFU Park',
+      forestCard: 'BAFU Forest',
+    },
+    waterBodyTypes: {
+      river: 'River',
+      lake: 'Lake',
     },
     solarSuitability: {
       excellent: 'Excellent',
@@ -232,10 +260,10 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       'Enable a federal overlay (e.g. Roof Solar Potential, BLN Landscapes, Swiss Parks, or Forest Reserves) to inspect features.',
     emptyNoFeature:
       'No queryable feature found at this point. Zoom closer to a rooftop or click inside a highlighted area.',
-    live10m: 'LIVE 10m',
+    live10m: 'LIVE 10 min',
     yes: 'Yes',
     no: 'No',
-    spatialJoinTitle: 'Python EPSG:2056 BLN Spatial Join',
+    spatialJoinTitle: 'BLN Protected Zone (EPSG:2056)',
     insideBln: 'Inside BLN',
     distanceToBln: 'Distance to BLN',
     hydroLink: 'Live hydro data (hydrodaten.admin.ch)',
@@ -275,6 +303,11 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     announceLocaleChanged: 'Language switched to English',
   },
   fr: {
+    pageTitle: 'SwissEcoLive — WebGIS environnemental suisse (EPSG:2056)',
+    mapRegionAria: 'Carte interactive de la Suisse en EPSG:2056',
+    zoomInTip: 'Zoomer',
+    zoomOutTip: 'Dézoomer',
+    attributionsTip: 'Attributions',
     mapLoading: 'Chargement de la carte LV95…',
     coordBarAria: 'Coordonnées du curseur et niveau de zoom',
     mapControlsAria: 'Contrôles de la carte',
@@ -327,6 +360,8 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     legendBlnRing: 'Anneau doré = en zone IFP',
     legendRiver: 'Rivière',
     legendLake: 'Lac',
+    legendNoData: 'Sans donnée',
+    hydroEmptyHint: 'Dézoomez ou cliquez sur Suisse pour voir les stations hydro OFEV.',
     layersHint: 'Cliquez sur une station, un toit ou une zone protégée pour inspecter.',
     opacity: 'Opacité',
     opacityAriaSuffix: 'opacité',
@@ -358,6 +393,13 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       bfe: 'OFEN',
       bafu: 'OFEV',
       meteoswiss: 'MétéoSuisse',
+      solarCard: 'OFEN Solaire',
+      parkCard: 'OFEV Parc',
+      forestCard: 'OFEV Forêt',
+    },
+    waterBodyTypes: {
+      river: 'Rivière',
+      lake: 'Lac',
     },
     solarSuitability: {
       excellent: 'Excellent',
@@ -376,10 +418,10 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       'Activez une couche fédérale (ex. Potentiel solaire toitures, Paysages IFP / BLN, Parcs suisses ou Réserves forestières) pour inspecter.',
     emptyNoFeature:
       'Aucun élément détaillé à cet endroit. Zoomez sur un toit ou cliquez dans une zone colorée.',
-    live10m: 'DIRECT 10m',
+    live10m: 'DIRECT 10 min',
     yes: 'Oui',
     no: 'Non',
-    spatialJoinTitle: 'Jointure spatiale Python EPSG:2056 IFP',
+    spatialJoinTitle: 'Zone protégée IFP (EPSG:2056)',
     insideBln: 'Dans zone IFP',
     distanceToBln: 'Distance IFP',
     hydroLink: 'Données hydro en direct (hydrodaten.admin.ch)',
