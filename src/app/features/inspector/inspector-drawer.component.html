@@ -3,10 +3,13 @@
     <div class="inspector-header">
       <div>
         <h2 class="inspector-title">{{ store.inspectorHeading() ?? store.t().inspectorTitle }}</h2>
-        @if (store.identifyCoords(); as coords) {
-          <p class="inspector-coords">{{ formatCoordLv95(coords.e, coords.n) }}</p>
-          <p class="inspector-coords-sub">{{ formatCoordWgs84(coords.lon, coords.lat) }}</p>
-        }
+        <p class="inspector-subtitle">
+          {{
+            store.selectedStation()
+              ? store.t().inspectorSubtitleStation
+              : store.t().inspectorSubtitlePlace
+          }}
+        </p>
       </div>
 
       <button
@@ -199,26 +202,39 @@
                         <dd>{{ formatNumber(card.electricityKwhYr) }} kWh/yr</dd>
                       </div>
                       <div>
-                        <dt>{{ store.t().irradiance }}</dt>
-                        <dd>{{ formatNumber(card.radiationKwhM2Yr) }} kWh/m²·yr</dd>
+                        <dt>{{ store.t().estSavingsYr }}</dt>
+                        <dd>{{ estimateSolarChfYr(card.electricityKwhYr) }}</dd>
+                      </div>
+                      <div>
+                        <dt>{{ store.t().estHouseholds }}</dt>
+                        <dd>{{ estimateHouseholds(card.electricityKwhYr) }}</dd>
                       </div>
                       <div>
                         <dt>{{ store.t().roofArea }}</dt>
                         <dd>{{ formatNumber(card.areaM2, 1) }} m²</dd>
                       </div>
-                      <div>
-                        <dt>{{ store.t().tiltAzimuth }}</dt>
-                        <dd>{{ formatNumber(card.tiltDeg) }}° / {{ formatNumber(card.azimuthDeg) }}°</dd>
-                      </div>
-                      <div>
-                        <dt>{{ store.t().egid }}</dt>
-                        <dd>{{ card.gwrEgid ?? '—' }}</dd>
-                      </div>
-                      <div>
-                        <dt>{{ store.t().buildingId }}</dt>
-                        <dd>{{ card.buildingId ?? '—' }}</dd>
-                      </div>
                     </dl>
+                    <details class="tech-details">
+                      <summary>{{ store.t().technicalDetails }}</summary>
+                      <dl class="metric-grid tech-grid">
+                        <div>
+                          <dt>{{ store.t().irradiance }}</dt>
+                          <dd>{{ formatNumber(card.radiationKwhM2Yr) }} kWh/m²·yr</dd>
+                        </div>
+                        <div>
+                          <dt>{{ store.t().tiltAzimuth }}</dt>
+                          <dd>{{ formatNumber(card.tiltDeg) }}° / {{ formatNumber(card.azimuthDeg) }}°</dd>
+                        </div>
+                        <div>
+                          <dt>{{ store.t().egid }}</dt>
+                          <dd>{{ card.gwrEgid ?? '—' }}</dd>
+                        </div>
+                        <div>
+                          <dt>{{ store.t().buildingId }}</dt>
+                          <dd>{{ card.buildingId ?? '—' }}</dd>
+                        </div>
+                      </dl>
+                    </details>
                   </article>
                 }
                 @case ('bln') {
@@ -292,6 +308,22 @@
             }
           }
         }
+      }
+
+      @if (store.identifyCoords(); as coords) {
+        <details class="tech-details tech-details-footer">
+          <summary>{{ store.t().technicalDetails }}</summary>
+          <dl class="metric-grid tech-grid">
+            <div>
+              <dt>{{ store.t().coordinatesLv95 }}</dt>
+              <dd>{{ formatCoordLv95(coords.e, coords.n) }}</dd>
+            </div>
+            <div>
+              <dt>{{ store.t().coordinatesWgs84 }}</dt>
+              <dd>{{ formatCoordWgs84(coords.lon, coords.lat) }}</dd>
+            </div>
+          </dl>
+        </details>
       }
     </div>
   </aside>

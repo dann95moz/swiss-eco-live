@@ -37,6 +37,14 @@ export interface TranslationBundle {
   };
   readonly nearestStationTag: string;
   readonly awaySuffix: string;
+  readonly inspectorSubtitlePlace: string;
+  readonly inspectorSubtitleStation: string;
+  readonly estSavingsYr: string;
+  readonly estHouseholds: string;
+  readonly householdsUnit: string;
+  readonly technicalDetails: string;
+  readonly coordinatesLv95: string;
+  readonly coordinatesWgs84: string;
   readonly layersSectionAria: string;
   readonly layersTitle: string;
   readonly liveStations: string;
@@ -144,6 +152,14 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     },
     nearestStationTag: 'Nearest MeteoSwiss',
     awaySuffix: 'away',
+    inspectorSubtitlePlace: 'Local weather, solar & nature profile',
+    inspectorSubtitleStation: 'Live federal monitoring station',
+    estSavingsYr: 'Est. value / yr',
+    estHouseholds: 'Households powered',
+    householdsUnit: 'homes',
+    technicalDetails: 'Technical GIS details (LV95 / EGID)',
+    coordinatesLv95: 'Swiss LV95',
+    coordinatesWgs84: 'WGS84',
     layersSectionAria: 'Thematic map layers',
     layersTitle: 'Layers',
     liveStations: 'Live Stations',
@@ -265,6 +281,14 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     },
     nearestStationTag: 'Station MeteoSwiss proche',
     awaySuffix: 'env.',
+    inspectorSubtitlePlace: 'Profil météo, solaire & nature du lieu',
+    inspectorSubtitleStation: 'Station fédérale de mesure en direct',
+    estSavingsYr: 'Valeur est. / an',
+    estHouseholds: 'Foyers couverts',
+    householdsUnit: 'foyers',
+    technicalDetails: 'Détails techniques SIG (LV95 / EGID)',
+    coordinatesLv95: 'LV95 suisse',
+    coordinatesWgs84: 'WGS84',
     layersSectionAria: 'Couches thématiques',
     layersTitle: 'Couches',
     liveStations: 'Stations en direct',

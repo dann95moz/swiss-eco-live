@@ -176,24 +176,26 @@
 }
 
 @media (max-width: 640px) {
+  .brand-badge {
+    display: none;
+  }
+
   .app-overlay-left {
     inset-block-start: 10.5rem;
   }
 
   .app-overlay-bottom-start {
     inset-inline-start: 0.75rem;
-    inset-block-end: 6.25rem;
+    inset-block-end: 0.75rem;
   }
 
   .coord-bar {
-    inset-inline-start: 0.75rem;
-    inset-inline-end: 0.75rem;
-    inset-block-end: 3.5rem;
-    justify-content: space-between;
-    font-size: 0.6875rem;
+    display: none;
   }
+}
 
-  .coord-divider {
+@media (pointer: coarse) {
+  .coord-bar {
     display: none;
   }
 }

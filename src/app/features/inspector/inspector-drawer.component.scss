@@ -35,12 +35,9 @@
   color: var(--sel-text);
 }
 
-.inspector-coords,
-.inspector-coords-sub {
+.inspector-subtitle {
   margin: 0.125rem 0 0;
-  font-family: var(--sel-font-mono);
-  font-size: 0.6875rem;
-  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
   color: var(--sel-text-muted);
 }
 
@@ -199,13 +196,39 @@
   color: var(--sel-text-muted);
 }
 
+.tech-details {
+  margin-block-start: 0.25rem;
+  padding-block-start: 0.375rem;
+  border-block-start: 1px dashed var(--sel-border);
+  font-size: 0.75rem;
+  color: var(--sel-text-muted);
+}
+
+.tech-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--sel-text-muted);
+  user-select: none;
+}
+
+.tech-details-footer {
+  padding-block: 0.375rem;
+  padding-inline: 0.5rem;
+  border: 1px dashed var(--sel-border);
+  border-radius: 0.5rem;
+}
+
+.tech-grid {
+  margin-block-start: 0.5rem;
+}
+
 @media (max-width: 640px) {
   .inspector-drawer {
     inset-block-start: auto;
-    inset-block-end: 6.25rem;
+    inset-block-end: 0.75rem;
     inset-inline: 0.75rem;
     inline-size: auto;
-    max-block-size: 42dvb;
+    max-block-size: 48dvb;
   }
 }
 

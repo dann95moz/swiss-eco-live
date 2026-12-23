@@ -36,4 +36,22 @@ export class InspectorDrawerComponent {
       maximumFractionDigits: digits,
     });
   }
+
+  protected estimateSolarChfYr(kwhYr: number | null): string {
+    if (kwhYr === null || !Number.isFinite(kwhYr) || kwhYr <= 0) {
+      return '—';
+    }
+    // ~0.28 CHF/kWh average Swiss residential electricity tariff (ElCom)
+    const chf = Math.round(kwhYr * 0.28);
+    return `~${this.formatNumber(chf)} CHF`;
+  }
+
+  protected estimateHouseholds(kwhYr: number | null): string {
+    if (kwhYr === null || !Number.isFinite(kwhYr) || kwhYr <= 0) {
+      return '—';
+    }
+    // ~4,500 kWh/yr typical Swiss household consumption
+    const homes = kwhYr / 4500;
+    return `~${this.formatNumber(homes, 1)} ${this.store.t().householdsUnit}`;
+  }
 }
