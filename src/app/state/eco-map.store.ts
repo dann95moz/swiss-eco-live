@@ -26,7 +26,13 @@ import {
   type TranslationBundle,
   TRANSLATIONS,
 } from '../core/i18n/translations';
+import { lv95ToWgs84 } from '../core/gis/lv95-projection';
 import { parseUrlState } from '../core/gis/url-state';
+
+export interface NearestStationSummary {
+  readonly station: StationTelemetry;
+  readonly distanceM: number;
+}
 
 export interface CursorCoordinates {
   readonly e: number;
@@ -44,6 +50,7 @@ export interface SearchFocusRequest {
   readonly coordLv95: readonly [number, number];
   readonly zoom: number;
   readonly label: string;
+  readonly origin: string;
   readonly seq: number;
 }
 
@@ -59,6 +66,8 @@ export class EcoMapStore {
   readonly presetRequest = signal<PresetRequest>({ preset: VIEWPORT_PRESETS[0], seq: 0 });
   readonly searchFocusRequest = signal<SearchFocusRequest | null>(null);
   readonly pinCoord = signal<readonly [number, number] | null>(null);
+  readonly pinLabel = signal<string | null>(null);
+  readonly inspectorHeading = signal<string | null>(null);
   readonly cursorCoords = signal<CursorCoordinates | null>(null);
   readonly currentCenter = signal<readonly [number, number]>(VIEWPORT_PRESETS[0].center);
   readonly currentZoom = signal<number>(VIEWPORT_PRESETS[0].zoom);
@@ -107,6 +116,29 @@ export class EcoMapStore {
     );
   });
 
+  readonly allQueryableLayerIds = computed<readonly string[]>(() =>
+    THEMATIC_OVERLAYS.filter((def) => def.queryable).map((def) => def.layerId),
+  );
+
+  readonly nearestMeteoStation = computed<NearestStationSummary | null>(() => {
+    const coords = this.identifyCoords();
+    if (!coords) {
+      return null;
+    }
+    const stations = this.telemetryStations().filter((item) => item.source === 'meteoswiss');
+    let best: NearestStationSummary | null = null;
+    for (const station of stations) {
+      const distanceM = Math.hypot(
+        coords.e - station.coordLv95[0],
+        coords.n - station.coordLv95[1],
+      );
+      if (best === null || distanceM < best.distanceM) {
+        best = { station, distanceM };
+      }
+    }
+    return best;
+  });
+
   readonly formattedLv95 = computed<string>(() => {
     const coords = this.cursorCoords();
     return coords ? formatLv95(coords.e, coords.n) : '—';
@@ -150,14 +182,34 @@ export class EcoMapStore {
   }
 
   focusSearchSuggestion(suggestion: SearchSuggestion): void {
-    this.pinCoord.set([...suggestion.coordLv95]);
+    const [e, n] = suggestion.coordLv95;
+    const [lon, lat] = lv95ToWgs84([e, n]);
+    this.pinCoord.set([e, n]);
+    this.pinLabel.set(suggestion.label);
+    this.inspectorHeading.set(suggestion.label);
+    this.selectedStation.set(null);
+    this.identifyCoords.set({ e, n, lon, lat });
+    this.identifyFeatures.set([]);
+    this.identifyError.set(null);
+    this.identifyStatus.set('loading');
+    this.inspectorOpen.set(true);
     this.searchFocusRequest.update((prev) => ({
-      coordLv95: [...suggestion.coordLv95],
+      coordLv95: [e, n],
       zoom: suggestion.zoom,
       label: suggestion.label,
+      origin: suggestion.origin,
       seq: (prev?.seq ?? 0) + 1,
     }));
     this.statusAnnouncement.set(`${this.t().announceMovedTo} ${suggestion.label}`);
+  }
+
+  clearSearchPin(): void {
+    this.pinCoord.set(null);
+    this.pinLabel.set(null);
+    if (this.inspectorHeading() !== null) {
+      this.inspectorHeading.set(null);
+      this.inspectorOpen.set(false);
+    }
   }
 
   toggleOverlay(id: OverlayId): void {
@@ -221,6 +273,8 @@ export class EcoMapStore {
 
   selectStation(station: StationTelemetry, coords: CursorCoordinates): void {
     this.pinCoord.set([...station.coordLv95]);
+    this.pinLabel.set(station.stationName);
+    this.inspectorHeading.set(null);
     this.selectedStation.set(station);
     this.identifyCoords.set(coords);
     this.identifyFeatures.set([]);
@@ -232,6 +286,8 @@ export class EcoMapStore {
 
   startIdentify(coords: CursorCoordinates): void {
     this.pinCoord.set([coords.e, coords.n]);
+    this.pinLabel.set(null);
+    this.inspectorHeading.set(null);
     this.selectedStation.set(null);
     this.identifyCoords.set(coords);
     this.identifyFeatures.set([]);

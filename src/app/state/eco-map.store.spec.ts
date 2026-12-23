@@ -55,25 +55,35 @@ describe('EcoMapStore', () => {
     expect(store.overlayStates()['bfe-solar'].opacity).toBe(0.1);
   });
 
-  it('focuses search suggestions with pin coordinates and manages inspector lifecycle', () => {
+  it('focuses search suggestions with labeled pin, opens inspector, and clears cleanly', () => {
     const store = new EcoMapStore();
     store.focusSearchSuggestion({
       id: '10',
-      label: 'Neuchâtel',
+      label: 'Rue de l’Orée 54, 2000 Neuchâtel',
       detail: 'neuchatel',
-      origin: 'gg25',
+      origin: 'address',
       coordLv95: [2561500, 1204600],
-      zoom: 20,
+      zoom: 24,
     });
     expect(store.pinCoord()).toEqual([2561500, 1204600]);
-    expect(store.searchFocusRequest()?.seq).toBe(1);
-
-    store.startIdentify({ e: 2561500, n: 1204600, lon: 6.931, lat: 46.992 });
+    expect(store.pinLabel()).toBe('Rue de l’Orée 54, 2000 Neuchâtel');
+    expect(store.inspectorHeading()).toBe('Rue de l’Orée 54, 2000 Neuchâtel');
     expect(store.inspectorOpen()).toBe(true);
     expect(store.identifyStatus()).toBe('loading');
+    expect(store.searchFocusRequest()?.seq).toBe(1);
 
     store.completeIdentify([]);
     expect(store.identifyStatus()).toBe('empty');
+
+    store.clearSearchPin();
+    expect(store.pinCoord()).toBeNull();
+    expect(store.pinLabel()).toBeNull();
+    expect(store.inspectorOpen()).toBe(false);
+
+    store.startIdentify({ e: 2561500, n: 1204600, lon: 6.931, lat: 46.992 });
+    expect(store.inspectorOpen()).toBe(true);
+    expect(store.inspectorHeading()).toBeNull();
+    expect(store.identifyStatus()).toBe('loading');
 
     store.closeInspector();
     expect(store.inspectorOpen()).toBe(false);

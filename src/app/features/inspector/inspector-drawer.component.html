@@ -2,7 +2,7 @@
   <aside class="inspector-drawer" [attr.aria-label]="store.t().inspectorAria">
     <div class="inspector-header">
       <div>
-        <h2 class="inspector-title">{{ store.t().inspectorTitle }}</h2>
+        <h2 class="inspector-title">{{ store.inspectorHeading() ?? store.t().inspectorTitle }}</h2>
         @if (store.identifyCoords(); as coords) {
           <p class="inspector-coords">{{ formatCoordLv95(coords.e, coords.n) }}</p>
           <p class="inspector-coords-sub">{{ formatCoordWgs84(coords.lon, coords.lat) }}</p>
@@ -126,6 +126,42 @@
           </div>
         </article>
       } @else {
+        @if (store.nearestMeteoStation(); as nearest) {
+          <article class="feature-card">
+            <div class="card-head">
+              <span class="card-tag">{{ store.t().nearestStationTag }}</span>
+              <span class="card-class">
+                {{ formatNumber(nearest.distanceM / 1000, 1) }} km {{ store.t().awaySuffix }} · {{ nearest.station.stationId }}
+              </span>
+            </div>
+            <h3 class="card-title">{{ nearest.station.stationName }}</h3>
+            <dl class="metric-grid">
+              <div>
+                <dt>{{ store.t().airTemp }}</dt>
+                <dd>{{ nearest.station.tempC !== null ? formatNumber(nearest.station.tempC, 1) + ' °C' : '—' }}</dd>
+              </div>
+              <div>
+                <dt>{{ store.t().thermalAnomaly }}</dt>
+                <dd>
+                  {{
+                    nearest.station.tempAnomalyC !== null
+                      ? (nearest.station.tempAnomalyC >= 0 ? '+' : '') + formatNumber(nearest.station.tempAnomalyC, 2) + ' °C'
+                      : '—'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ store.t().windSpeed }}</dt>
+                <dd>{{ nearest.station.windKmh !== null ? formatNumber(nearest.station.windKmh, 1) + ' km/h' : '—' }}</dd>
+              </div>
+              <div>
+                <dt>{{ store.t().solarRadiation }}</dt>
+                <dd>{{ nearest.station.solarWm2 !== null ? formatNumber(nearest.station.solarWm2, 0) + ' W/m²' : '—' }}</dd>
+              </div>
+            </dl>
+          </article>
+        }
+
         @switch (store.identifyStatus()) {
           @case ('loading') {
             <div class="inspector-state">

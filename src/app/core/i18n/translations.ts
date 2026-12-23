@@ -23,6 +23,20 @@ export interface TranslationBundle {
   readonly searchLoadingAria: string;
   readonly searchResultsAria: string;
   readonly searchUnavailable: string;
+  readonly searchNoResults: string;
+  readonly searchOrigins: {
+    readonly address: string;
+    readonly gg25: string;
+    readonly sn25: string;
+    readonly gazetteer: string;
+    readonly zipcode: string;
+    readonly parcel: string;
+    readonly kantone: string;
+    readonly district: string;
+    readonly fallback: string;
+  };
+  readonly nearestStationTag: string;
+  readonly awaySuffix: string;
   readonly layersSectionAria: string;
   readonly layersTitle: string;
   readonly liveStations: string;
@@ -116,6 +130,20 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     searchLoadingAria: 'Searching Swiss locations',
     searchResultsAria: 'Location suggestions',
     searchUnavailable: 'Search service unavailable.',
+    searchNoResults: 'No matching Swiss address or place.',
+    searchOrigins: {
+      address: 'Address',
+      gg25: 'Municipality',
+      sn25: 'Place',
+      gazetteer: 'Place',
+      zipcode: 'ZIP',
+      parcel: 'Parcel',
+      kantone: 'Canton',
+      district: 'District',
+      fallback: 'Place',
+    },
+    nearestStationTag: 'Nearest MeteoSwiss',
+    awaySuffix: 'away',
     layersSectionAria: 'Thematic map layers',
     layersTitle: 'Layers',
     liveStations: 'Live Stations',
@@ -223,6 +251,20 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     searchLoadingAria: 'Recherche en cours',
     searchResultsAria: 'Suggestions de lieux',
     searchUnavailable: 'Service de recherche indisponible.',
+    searchNoResults: 'Aucune adresse ou lieu suisse trouvé.',
+    searchOrigins: {
+      address: 'Adresse',
+      gg25: 'Commune',
+      sn25: 'Lieu',
+      gazetteer: 'Lieu',
+      zipcode: 'NPA',
+      parcel: 'Parcelle',
+      kantone: 'Canton',
+      district: 'District',
+      fallback: 'Lieu',
+    },
+    nearestStationTag: 'Station MeteoSwiss proche',
+    awaySuffix: 'env.',
     layersSectionAria: 'Couches thématiques',
     layersTitle: 'Couches',
     liveStations: 'Stations en direct',

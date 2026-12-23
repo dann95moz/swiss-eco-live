@@ -46,6 +46,8 @@
     >
       @if (errorMessage(); as error) {
         <li class="search-empty" role="option" aria-selected="false">{{ error }}</li>
+      } @else if (suggestions().length === 0 && hasSearched()) {
+        <li class="search-empty" role="option" aria-selected="false">{{ store.t().searchNoResults }}</li>
       } @else {
         @for (item of suggestions(); track item.id; let idx = $index) {
           <li
@@ -60,7 +62,7 @@
           >
             <span class="search-option-label">{{ item.label }}</span>
             @if (item.origin) {
-              <span class="search-option-origin">{{ item.origin }}</span>
+              <span class="search-option-origin">{{ originLabel(item.origin) }}</span>
             }
           </li>
         }

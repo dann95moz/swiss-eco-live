@@ -20,6 +20,7 @@ export class SearchBoxComponent {
   protected readonly suggestions = signal<readonly SearchSuggestion[]>([]);
   protected readonly dropdownOpen = signal<boolean>(false);
   protected readonly loading = signal<boolean>(false);
+  protected readonly hasSearched = signal<boolean>(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly activeIndex = signal<number>(-1);
 
@@ -32,11 +33,13 @@ export class SearchBoxComponent {
           const trimmed = term.trim();
           if (trimmed.length < 2) {
             this.loading.set(false);
+            this.hasSearched.set(false);
             this.errorMessage.set(null);
             return of<readonly SearchSuggestion[]>([]);
           }
 
           this.loading.set(true);
+          this.hasSearched.set(false);
           this.errorMessage.set(null);
 
           return this.geoAdmin.searchLocations(trimmed).pipe(
@@ -49,10 +52,12 @@ export class SearchBoxComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((results) => {
+        const trimmed = this.query().trim();
         this.loading.set(false);
+        this.hasSearched.set(trimmed.length >= 2);
         this.suggestions.set(results);
         this.activeIndex.set(-1);
-        this.dropdownOpen.set(this.query().trim().length >= 2 && (results.length > 0 || !!this.errorMessage()));
+        this.dropdownOpen.set(trimmed.length >= 2);
       });
   }
 
@@ -60,6 +65,7 @@ export class SearchBoxComponent {
     this.query.set(value);
     if (value.trim().length < 2) {
       this.suggestions.set([]);
+      this.hasSearched.set(false);
       this.dropdownOpen.set(false);
       this.activeIndex.set(-1);
       this.errorMessage.set(null);
@@ -68,7 +74,7 @@ export class SearchBoxComponent {
   }
 
   protected onFocus(): void {
-    if (this.suggestions().length > 0 || this.errorMessage()) {
+    if (this.suggestions().length > 0 || this.errorMessage() || this.hasSearched()) {
       this.dropdownOpen.set(true);
     }
   }
@@ -102,9 +108,15 @@ export class SearchBoxComponent {
       case 'Enter': {
         const index = this.activeIndex();
         const target = index >= 0 ? items[index] : items[0];
-        if (target && this.dropdownOpen()) {
+        if (target) {
           event.preventDefault();
           this.selectSuggestion(target);
+          break;
+        }
+        const trimmed = this.query().trim();
+        if (trimmed.length >= 2) {
+          event.preventDefault();
+          this.submitImmediateSearch(trimmed);
         }
         break;
       }
@@ -118,6 +130,7 @@ export class SearchBoxComponent {
   protected selectSuggestion(suggestion: SearchSuggestion): void {
     this.query.set(suggestion.label);
     this.suggestions.set([]);
+    this.hasSearched.set(false);
     this.dropdownOpen.set(false);
     this.activeIndex.set(-1);
     this.errorMessage.set(null);
@@ -127,9 +140,59 @@ export class SearchBoxComponent {
   protected clearSearch(): void {
     this.query.set('');
     this.suggestions.set([]);
+    this.hasSearched.set(false);
     this.dropdownOpen.set(false);
     this.activeIndex.set(-1);
     this.errorMessage.set(null);
     this.query$.next('');
+    this.store.clearSearchPin();
+  }
+
+  protected originLabel(origin: string): string {
+    const origins = this.store.t().searchOrigins;
+    switch (origin) {
+      case 'address':
+        return origins.address;
+      case 'gg25':
+        return origins.gg25;
+      case 'sn25':
+        return origins.sn25;
+      case 'gazetteer':
+        return origins.gazetteer;
+      case 'zipcode':
+        return origins.zipcode;
+      case 'parcel':
+        return origins.parcel;
+      case 'kantone':
+        return origins.kantone;
+      case 'district':
+        return origins.district;
+      default:
+        return origins.fallback;
+    }
+  }
+
+  private submitImmediateSearch(term: string): void {
+    this.loading.set(true);
+    this.errorMessage.set(null);
+    this.geoAdmin
+      .searchLocations(term)
+      .pipe(
+        catchError(() => {
+          this.errorMessage.set(this.store.t().searchUnavailable);
+          return of<readonly SearchSuggestion[]>([]);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((results) => {
+        this.loading.set(false);
+        this.hasSearched.set(true);
+        if (results.length > 0) {
+          this.selectSuggestion(results[0]);
+        } else {
+          this.suggestions.set([]);
+          this.dropdownOpen.set(true);
+        }
+      });
   }
 }

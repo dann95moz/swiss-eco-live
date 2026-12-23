@@ -29,6 +29,10 @@ export class MapCanvasComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly mapHost = viewChild.required<ElementRef<HTMLDivElement>>('mapHost');
   private readonly mapClicks$ = new Subject<MapClickContext>();
+  private readonly searchIdentifies$ = new Subject<{
+    readonly coordLv95: readonly [number, number];
+    readonly origin: string;
+  }>();
 
   constructor() {
     this.mapClicks$
@@ -53,6 +57,40 @@ export class MapCanvasComponent {
               coordLv95: context.coordLv95,
               mapExtent: context.mapExtent,
               viewportSize: context.viewportSize,
+              layerIds,
+              lang: this.store.locale(),
+            })
+            .pipe(
+              catchError(() => {
+                this.store.failIdentify(this.store.t().identifyErrorFallback);
+                return of(null);
+              }),
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((features) => {
+        if (features !== null) {
+          this.store.completeIdentify(features);
+        }
+      });
+
+    this.searchIdentifies$
+      .pipe(
+        switchMap(({ coordLv95, origin }) => {
+          const layerIds = this.store.allQueryableLayerIds();
+          if (layerIds.length === 0) {
+            this.store.completeIdentify([]);
+            return of(null);
+          }
+
+          const [e, n] = coordLv95;
+          const halfSpan = origin === 'address' ? 120 : 500;
+          return this.geoAdmin
+            .identifyAt({
+              coordLv95,
+              mapExtent: [e - halfSpan, n - halfSpan, e + halfSpan, n + halfSpan],
+              viewportSize: [600, 600],
               layerIds,
               lang: this.store.locale(),
             })
@@ -112,7 +150,7 @@ export class MapCanvasComponent {
     });
 
     effect(() => {
-      this.engine.setPin(this.store.pinCoord());
+      this.engine.setPin(this.store.pinCoord(), this.store.pinLabel());
     });
 
     effect(() => {
@@ -126,6 +164,10 @@ export class MapCanvasComponent {
       const focus = this.store.searchFocusRequest();
       if (focus && focus.seq > 0) {
         this.engine.flyTo(focus.coordLv95, focus.zoom);
+        this.searchIdentifies$.next({
+          coordLv95: focus.coordLv95,
+          origin: focus.origin,
+        });
       }
     });
 

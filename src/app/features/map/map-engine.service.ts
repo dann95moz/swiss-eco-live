@@ -155,13 +155,31 @@ export class MapEngineService {
     const pinLayer = new VectorLayer({
       source: this.pinSource,
       zIndex: 50,
-      style: new Style({
-        image: new CircleStyle({
-          radius: 7,
-          fill: new Fill({ color: '#0f5132' }),
-          stroke: new Stroke({ color: '#ffffff', width: 2.5 }),
-        }),
-      }),
+      style: (feature) => {
+        const rawLabel = feature.get('label');
+        const label =
+          typeof rawLabel === 'string' && rawLabel.trim().length > 0
+            ? rawLabel.length > 32
+              ? `${rawLabel.slice(0, 31).trimEnd()}…`
+              : rawLabel
+            : undefined;
+        return new Style({
+          image: new CircleStyle({
+            radius: 8,
+            fill: new Fill({ color: '#0f5132' }),
+            stroke: new Stroke({ color: '#ffffff', width: 2.5 }),
+          }),
+          text: label
+            ? new Text({
+                text: label,
+                offsetY: -18,
+                font: '700 12px system-ui, -apple-system, BlinkMacSystemFont, sans-serif',
+                fill: new Fill({ color: '#0f172a' }),
+                stroke: new Stroke({ color: 'rgba(255,255,255,0.96)', width: 4 }),
+              })
+            : undefined,
+        });
+      },
     });
 
     const initialPreset = VIEWPORT_PRESETS[0];
@@ -341,7 +359,7 @@ export class MapEngineService {
     this.stationsLayer.changed();
   }
 
-  setPin(coord: readonly [number, number] | null): void {
+  setPin(coord: readonly [number, number] | null, label: string | null = null): void {
     if (!this.pinSource) {
       return;
     }
@@ -349,7 +367,11 @@ export class MapEngineService {
     if (!coord) {
       return;
     }
-    this.pinSource.addFeature(new Feature({ geometry: new Point([coord[0], coord[1]]) }));
+    const feature = new Feature({ geometry: new Point([coord[0], coord[1]]) });
+    if (label) {
+      feature.set('label', label);
+    }
+    this.pinSource.addFeature(feature);
   }
 
   flyTo(center: readonly [number, number], zoom: number): void {
