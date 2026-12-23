@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap } from 'rxjs';
 import { GeoAdminService, type SearchSuggestion } from '../../core/data/geoadmin.service';
@@ -25,6 +25,17 @@ export class SearchBoxComponent {
   protected readonly activeIndex = signal<number>(-1);
 
   constructor() {
+    effect(() => {
+      if (this.store.presetRequest().seq > 0) {
+        this.query.set('');
+        this.suggestions.set([]);
+        this.hasSearched.set(false);
+        this.dropdownOpen.set(false);
+        this.activeIndex.set(-1);
+        this.errorMessage.set(null);
+      }
+    });
+
     this.query$
       .pipe(
         debounceTime(250),

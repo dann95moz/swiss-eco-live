@@ -43,6 +43,12 @@
   outline-offset: 2px;
 }
 
+.search-input::-webkit-search-cancel-button,
+.search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .search-clear {
   position: absolute;
   inset-inline-end: 0.375rem;

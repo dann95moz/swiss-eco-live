@@ -126,8 +126,16 @@ export class EcoMapStore {
       return null;
     }
     const stations = this.telemetryStations().filter((item) => item.source === 'meteoswiss');
+    const withReadings = stations.filter(
+      (item) =>
+        item.tempC !== null ||
+        item.windKmh !== null ||
+        item.solarWm2 !== null ||
+        item.humidityPct !== null,
+    );
+    const pool = withReadings.length > 0 ? withReadings : stations;
     let best: NearestStationSummary | null = null;
-    for (const station of stations) {
+    for (const station of pool) {
       const distanceM = Math.hypot(
         coords.e - station.coordLv95[0],
         coords.n - station.coordLv95[1],

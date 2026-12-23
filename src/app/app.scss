@@ -181,7 +181,10 @@
   }
 
   .app-overlay-left {
-    inset-block-start: 10.5rem;
+    inset-block-start: auto;
+    inset-block-end: 4.75rem;
+    inset-inline-start: 0.75rem;
+    z-index: 16;
   }
 
   .app-overlay-bottom-start {

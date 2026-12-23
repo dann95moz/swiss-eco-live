@@ -63,6 +63,21 @@ export interface TranslationBundle {
   readonly snapshot: string;
   readonly fogRisk: string;
   readonly stationsShort: string;
+  readonly blnShort: string;
+  readonly kwhYr: string;
+  readonly kwhM2Yr: string;
+  readonly sourceTags: {
+    readonly bfe: string;
+    readonly bafu: string;
+    readonly meteoswiss: string;
+  };
+  readonly solarSuitability: {
+    readonly excellent: string;
+    readonly veryGood: string;
+    readonly good: string;
+    readonly moderate: string;
+    readonly low: string;
+  };
   readonly inspectorAria: string;
   readonly inspectorTitle: string;
   readonly inspectorCloseAria: string;
@@ -192,6 +207,21 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     snapshot: 'SNAPSHOT',
     fogRisk: 'Fog risk',
     stationsShort: 'st.',
+    blnShort: 'BLN',
+    kwhYr: 'kWh/yr',
+    kwhM2Yr: 'kWh/m²·yr',
+    sourceTags: {
+      bfe: 'BFE',
+      bafu: 'BAFU',
+      meteoswiss: 'MeteoSwiss',
+    },
+    solarSuitability: {
+      excellent: 'Excellent',
+      veryGood: 'Very good',
+      good: 'Good',
+      moderate: 'Moderate',
+      low: 'Low',
+    },
     inspectorAria: 'Feature inspector',
     inspectorTitle: 'Inspector',
     inspectorCloseAria: 'Close inspector',
@@ -279,7 +309,7 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
       district: 'District',
       fallback: 'Lieu',
     },
-    nearestStationTag: 'Station MeteoSwiss proche',
+    nearestStationTag: 'Station MétéoSuisse proche',
     awaySuffix: 'env.',
     inspectorSubtitlePlace: 'Profil météo, solaire & nature du lieu',
     inspectorSubtitleStation: 'Station fédérale de mesure en direct',
@@ -321,6 +351,21 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     snapshot: 'INSTANTANÉ',
     fogRisk: 'Risque brouillard',
     stationsShort: 'st.',
+    blnShort: 'IFP',
+    kwhYr: 'kWh/an',
+    kwhM2Yr: 'kWh/m²·an',
+    sourceTags: {
+      bfe: 'OFEN',
+      bafu: 'OFEV',
+      meteoswiss: 'MétéoSuisse',
+    },
+    solarSuitability: {
+      excellent: 'Excellent',
+      veryGood: 'Très bon',
+      good: 'Bon',
+      moderate: 'Moyen',
+      low: 'Faible',
+    },
     inspectorAria: 'Inspecteur d’objet',
     inspectorTitle: 'Inspecteur',
     inspectorCloseAria: 'Fermer l’inspecteur',
@@ -330,7 +375,7 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
     emptyNoLayers:
       'Activez une couche fédérale (ex. Potentiel solaire toitures, Paysages IFP / BLN, Parcs suisses ou Réserves forestières) pour inspecter.',
     emptyNoFeature:
-      'Aucun objet interrogeable à cet endroit. Zoomez sur un toit ou cliquez dans une zone colorée.',
+      'Aucun élément détaillé à cet endroit. Zoomez sur un toit ou cliquez dans une zone colorée.',
     live10m: 'DIRECT 10m',
     yes: 'Oui',
     no: 'Non',

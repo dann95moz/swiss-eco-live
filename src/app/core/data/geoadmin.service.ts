@@ -90,6 +90,8 @@ function asSafeHttpsUrl(value: unknown): string | null {
 export function stripHtmlTags(input: string): string {
   return input
     .replace(/<[^>]*>/g, '')
+    .replace(/\|/g, ' / ')
+    .replace(/,(?!\s)/g, ', ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -156,10 +158,15 @@ export function parseSearchResponse(raw: unknown): readonly SearchSuggestion[] {
     return [];
   }
   const suggestions: SearchSuggestion[] = [];
+  const seen = new Set<string>();
   for (const item of raw['results']) {
     const parsed = parseSearchResult(item);
     if (parsed) {
-      suggestions.push(parsed);
+      const dedupeKey = `${parsed.origin}:${parsed.label.toLowerCase()}`;
+      if (!seen.has(dedupeKey)) {
+        seen.add(dedupeKey);
+        suggestions.push(parsed);
+      }
     }
   }
   return suggestions;

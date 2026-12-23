@@ -4,6 +4,7 @@ import TileWMS from 'ol/source/TileWMS';
 import WMTS from 'ol/source/WMTS';
 import WMTSTileGrid from 'ol/tilegrid/WMTS';
 import {
+  LV95_EXTENT,
   LV95_MATRIX_IDS,
   LV95_ORIGIN,
   LV95_RESOLUTIONS,
@@ -44,11 +45,13 @@ export function createThematicOverlayLayer(
       visible,
       opacity,
       zIndex: def.zIndex,
+      extent: [...LV95_EXTENT],
       properties: { overlayId: def.id },
     });
   }
 
   const tileGrid = new WMTSTileGrid({
+    extent: [...LV95_EXTENT],
     origin: [...LV95_ORIGIN],
     resolutions: [...LV95_RESOLUTIONS],
     matrixIds: [...LV95_MATRIX_IDS],
@@ -74,6 +77,7 @@ export function createThematicOverlayLayer(
     visible,
     opacity,
     zIndex: def.zIndex,
+    extent: [...LV95_EXTENT],
     properties: { overlayId: def.id },
   });
 }

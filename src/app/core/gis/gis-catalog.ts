@@ -123,7 +123,7 @@ export const THEMATIC_OVERLAYS: readonly ThematicOverlayDefinition[] = [
     kind: 'wmts',
     queryable: true,
     defaultVisible: true,
-    defaultOpacity: 0.78,
+    defaultOpacity: 0.8,
     zIndex: 10,
   },
   {

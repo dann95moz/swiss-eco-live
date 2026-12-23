@@ -28,7 +28,7 @@
             />
             <span>{{ store.t().liveStations }}</span>
           </label>
-          <span class="source-badge">10m / BLN</span>
+          <span class="source-badge">10m / {{ store.t().blnShort }}</span>
         </div>
 
         @if (store.telemetryVisible()) {
@@ -65,7 +65,15 @@
               />
               <span>{{ store.t().overlays[layer.id] }}</span>
             </label>
-            <span class="source-badge">{{ layer.sourceTag }}</span>
+            <span class="source-badge">
+              {{
+                layer.sourceTag === 'BFE'
+                  ? store.t().sourceTags.bfe
+                  : layer.sourceTag === 'BAFU'
+                    ? store.t().sourceTags.bafu
+                    : layer.sourceTag
+              }}
+            </span>
           </div>
 
           @if (state.visible) {

@@ -4,6 +4,7 @@ import WMTS from 'ol/source/WMTS';
 import WMTSTileGrid from 'ol/tilegrid/WMTS';
 import {
   type BasemapDefinition,
+  LV95_EXTENT,
   LV95_MATRIX_IDS,
   LV95_ORIGIN,
   LV95_RESOLUTIONS,
@@ -24,6 +25,7 @@ export function createSwisstopoWmtsLayer(
   visible: boolean,
 ): TileLayer<WMTS> {
   const tileGrid = new WMTSTileGrid({
+    extent: [...LV95_EXTENT],
     origin: [...LV95_ORIGIN],
     resolutions: [...LV95_RESOLUTIONS],
     matrixIds: [...LV95_MATRIX_IDS],
@@ -47,6 +49,7 @@ export function createSwisstopoWmtsLayer(
   return new TileLayer({
     source,
     visible,
+    extent: [...LV95_EXTENT],
     properties: {
       basemapId: def.id,
     },

@@ -19,6 +19,8 @@ jobs:
       - run: npm run lint
       - run: npx ng test --watch=false
       - run: npx ng build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
 
   pipeline:
     name: Python Geospatial Pipeline Tests

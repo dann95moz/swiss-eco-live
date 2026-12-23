@@ -54,4 +54,33 @@ export class InspectorDrawerComponent {
     const homes = kwhYr / 4500;
     return `~${this.formatNumber(homes, 1)} ${this.store.t().householdsUnit}`;
   }
+
+  protected formatSuitability(rawLabel: string): string {
+    const normalized = rawLabel.trim().toLowerCase();
+    const labels = this.store.t().solarSuitability;
+    switch (normalized) {
+      case 'hervorragend':
+      case 'top':
+      case 'excellent':
+        return labels.excellent;
+      case 'sehr gut':
+      case 'très bon':
+      case 'very good':
+        return labels.veryGood;
+      case 'gut':
+      case 'bon':
+      case 'good':
+        return labels.good;
+      case 'mittel':
+      case 'moyen':
+      case 'moderate':
+        return labels.moderate;
+      case 'gering':
+      case 'faible':
+      case 'low':
+        return labels.low;
+      default:
+        return rawLabel || '—';
+    }
+  }
 }

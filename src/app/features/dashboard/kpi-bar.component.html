@@ -14,7 +14,7 @@
       <span class="kpi-label">{{ kpis.neuchatelRegion.nearestStationId ?? 'NEU' }}</span>
       <span class="kpi-value">{{ formatTemp(kpis.neuchatelRegion.tempC) }}</span>
       @if (kpis.neuchatelRegion.humidityPct !== null) {
-        <span class="kpi-sub">{{ kpis.neuchatelRegion.humidityPct.toFixed(0) }}% RH</span>
+        <span class="kpi-sub">{{ kpis.neuchatelRegion.humidityPct.toFixed(0) }}% {{ store.t().metrics.humidity.shortLabel }}</span>
       }
       @if (kpis.neuchatelRegion.fogRisk) {
         <span class="fog-badge">{{ store.t().fogRisk }}</span>
@@ -33,7 +33,7 @@
     <span class="kpi-divider" aria-hidden="true"></span>
 
     <span class="kpi-item">
-      <span class="kpi-label">BLN</span>
+      <span class="kpi-label">{{ store.t().blnShort }}</span>
       <span class="kpi-value">{{ kpis.national.stationsInBlnCount }} {{ store.t().stationsShort }}</span>
     </span>
   </section>
