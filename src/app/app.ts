@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { serializeUrlState } from './core/gis/url-state';
 import { KpiBarComponent } from './features/dashboard/kpi-bar.component';
+import { WelcomeGuideComponent } from './features/guide/welcome-guide.component';
 import { InspectorDrawerComponent } from './features/inspector/inspector-drawer.component';
 import { MapCanvasComponent } from './features/map/map-canvas.component';
 import { MapToolbarComponent } from './features/map/map-toolbar.component';
@@ -16,6 +17,7 @@ import { EcoMapStore } from './state/eco-map.store';
     SearchBoxComponent,
     LayerPanelComponent,
     InspectorDrawerComponent,
+    WelcomeGuideComponent,
     KpiBarComponent,
   ],
   selector: 'app-root',

@@ -1,0 +1,64 @@
+@if (store.guideOpen()) {
+  <aside class="welcome-card" [attr.aria-label]="store.t().guideTitle">
+    <div class="welcome-head">
+      <div>
+        <h2 class="welcome-title">{{ store.t().guideTitle }}</h2>
+        <p class="welcome-subtitle">{{ store.t().guideSubtitle }}</p>
+      </div>
+      <button
+        type="button"
+        class="welcome-close"
+        [attr.aria-label]="store.t().guideCloseAria"
+        (click)="closeAndRestoreFocus()"
+      >
+        ×
+      </button>
+    </div>
+
+    <ul class="welcome-list">
+      <li>
+        <span class="welcome-icon" aria-hidden="true">🌡️</span>
+        <div>
+          <strong>{{ store.t().guideBullets.weatherTitle }}</strong>
+          <p>{{ store.t().guideBullets.weatherDesc }}</p>
+        </div>
+      </li>
+      <li>
+        <span class="welcome-icon" aria-hidden="true">☀️</span>
+        <div>
+          <strong>{{ store.t().guideBullets.solarTitle }}</strong>
+          <p>{{ store.t().guideBullets.solarDesc }}</p>
+        </div>
+      </li>
+      <li>
+        <span class="welcome-icon" aria-hidden="true">🌿</span>
+        <div>
+          <strong>{{ store.t().guideBullets.natureTitle }}</strong>
+          <p>{{ store.t().guideBullets.natureDesc }}</p>
+        </div>
+      </li>
+    </ul>
+
+    <div class="welcome-tours">
+      <p class="welcome-try-label">{{ store.t().guideTryLabel }}</p>
+      <div class="tour-buttons">
+        <button type="button" class="tour-btn" (click)="store.runQuickTour('solar')">
+          ☀️ {{ store.t().guideTourSolar }}
+        </button>
+        <button type="button" class="tour-btn" (click)="store.runQuickTour('bln')">
+          🌿 {{ store.t().guideTourBln }}
+        </button>
+        <button type="button" class="tour-btn" (click)="store.runQuickTour('weather')">
+          🌡️ {{ store.t().guideTourWeather }}
+        </button>
+      </div>
+    </div>
+
+    <div class="welcome-footer">
+      <p class="welcome-source">{{ store.t().guideFooter }}</p>
+      <button type="button" class="welcome-cta" (click)="closeAndRestoreFocus()">
+        {{ store.t().guideStartCta }}
+      </button>
+    </div>
+  </aside>
+}

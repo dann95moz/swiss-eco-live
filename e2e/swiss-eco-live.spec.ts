@@ -300,7 +300,9 @@ test.describe('SwissEcoLive E2E', () => {
     // Map canvas is keyboard-focusable for OpenLayers KeyboardPan/KeyboardZoom
     await expect(page.locator('#swiss-map-canvas')).toHaveAttribute('tabindex', '0');
 
-    // First Tab lands in header search input (not bottom-left zoom)
+    // First Tab lands inside <header> (guide button -> search input, never bottom-left zoom)
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#guide-toggle-btn')).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.locator('#swiss-search-input')).toBeFocused();
 
@@ -379,5 +381,36 @@ test.describe('SwissEcoLive E2E', () => {
     await expect(inspector).toBeVisible();
     await expect(inspector.locator('.card-tag', { hasText: 'BFE Solar' })).toHaveCount(5);
     await expect(inspector.locator('.card-tag', { hasText: 'BAFU Forest' })).toHaveCount(1);
+  });
+
+  test('first-visit welcome guide explains value, runs 1-click tour, persists dismissal, and reopens via ? button', async ({
+    page,
+  }) => {
+    await page.route('**/MapServer/identify**', (route) =>
+      route.fulfill({ json: MOCK_IDENTIFY_RESPONSE }),
+    );
+
+    await page.goto('/');
+    const guide = page.getByRole('complementary', { name: /What is SwissEcoLive/ });
+    await expect(guide).toBeVisible({ timeout: 10_000 });
+
+    // 1-click quick tour enables BLN overlay, dismisses guide, and opens Inspector
+    await guide.getByRole('button', { name: /Explore Creux du Van/ }).click();
+    await expect(guide).toBeHidden();
+    await expect(page.getByRole('checkbox', { name: 'BLN Landscapes' })).toBeChecked();
+    await expect(page.getByRole('complementary', { name: /Feature inspector/ })).toBeVisible();
+
+    // Reload stays dismissed (persisted in localStorage)
+    await page.reload();
+    await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15_000 });
+    await expect(guide).toBeHidden();
+
+    // Clicking ? button reopens guide, and Escape closes it restoring focus to ?
+    const guideBtn = page.locator('#guide-toggle-btn');
+    await guideBtn.click();
+    await expect(guide).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(guide).toBeHidden();
+    await expect(guideBtn).toBeFocused();
   });
 });

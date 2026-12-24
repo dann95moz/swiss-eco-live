@@ -2,8 +2,22 @@
   <header class="app-overlay-top">
     <div class="top-start">
       <div class="brand-pill">
-        <h1 class="brand-title">SwissEcoLive</h1>
+        <div class="brand-text">
+          <h1 class="brand-title">SwissEcoLive</h1>
+          <span class="brand-subtitle">{{ store.t().brandSubtitle }}</span>
+        </div>
         <span class="brand-badge">EPSG:2056 · LV95</span>
+        <button
+          id="guide-toggle-btn"
+          type="button"
+          class="guide-btn"
+          [attr.aria-label]="store.t().guideToggleAria"
+          [attr.aria-expanded]="store.guideOpen()"
+          [attr.title]="store.t().guideToggleAria"
+          (click)="store.guideOpen() ? store.dismissGuide() : store.openGuide()"
+        >
+          ?
+        </button>
       </div>
       <app-search-box />
     </div>
@@ -17,6 +31,10 @@
 
   @defer (when store.inspectorOpen()) {
     <app-inspector-drawer />
+  }
+
+  @defer (when store.guideOpen()) {
+    <app-welcome-guide />
   }
 
   <main class="map-stage">

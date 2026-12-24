@@ -56,10 +56,28 @@ export interface SearchFocusRequest {
 
 export type IdentifyStatus = 'idle' | 'loading' | 'loaded' | 'empty' | 'error';
 
+const GUIDE_DISMISSED_KEY = 'sel_guide_seen';
+
+function shouldOpenGuideInitially(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  try {
+    if (window.localStorage.getItem(GUIDE_DISMISSED_KEY) === '1') {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  // If user opened a deep-linked permalink, don't cover the shared view
+  return !window.location.search;
+}
+
 @Injectable({ providedIn: 'root' })
 export class EcoMapStore {
   readonly locale = signal<Locale>('en');
   readonly t = computed<TranslationBundle>(() => TRANSLATIONS[this.locale()]);
+  readonly guideOpen = signal<boolean>(shouldOpenGuideInitially());
 
   readonly basemapId = signal<BasemapId>('pixelkarte-grau');
   readonly activePreset = signal<ViewportPresetId>('neuchatel');
@@ -159,6 +177,58 @@ export class EcoMapStore {
     return coords ? formatWgs84(coords.lon, coords.lat) : '—';
   });
 
+  openGuide(): void {
+    this.inspectorOpen.set(false);
+    this.guideOpen.set(true);
+  }
+
+  dismissGuide(): void {
+    this.guideOpen.set(false);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(GUIDE_DISMISSED_KEY, '1');
+      } catch {
+        // Ignore storage errors in restricted browsing modes
+      }
+    }
+  }
+
+  runQuickTour(tour: 'solar' | 'bln' | 'weather'): void {
+    this.dismissGuide();
+    if (tour === 'solar') {
+      this.overlayStates.update((prev) => ({
+        ...prev,
+        'bfe-solar': { ...prev['bfe-solar'], visible: true },
+      }));
+      this.focusSearchSuggestion({
+        id: 'tour-solar-neuchatel',
+        label: 'Place Pury, Neuchâtel',
+        detail: 'neuchatel',
+        origin: 'address',
+        coordLv95: [2561420, 1204625],
+        zoom: 24,
+      });
+      return;
+    }
+    if (tour === 'bln') {
+      this.overlayStates.update((prev) => ({
+        ...prev,
+        'bafu-bln': { ...prev['bafu-bln'], visible: true },
+      }));
+      this.focusSearchSuggestion({
+        id: 'tour-bln-creux-du-van',
+        label: 'Creux du Van (BLN #1004)',
+        detail: 'creux du van',
+        origin: 'sn25',
+        coordLv95: [2545800, 1198200],
+        zoom: 19,
+      });
+      return;
+    }
+    this.setActiveMetric('temp');
+    this.flyToPreset('switzerland');
+  }
+
   setLocale(locale: Locale): void {
     if (this.locale() === locale) {
       return;
@@ -200,6 +270,7 @@ export class EcoMapStore {
   focusSearchSuggestion(suggestion: SearchSuggestion): void {
     const [e, n] = suggestion.coordLv95;
     const [lon, lat] = lv95ToWgs84([e, n]);
+    this.guideOpen.set(false);
     this.pinCoord.set([e, n]);
     this.pinLabel.set(suggestion.label);
     this.inspectorHeading.set(suggestion.label);
@@ -262,7 +333,13 @@ export class EcoMapStore {
   }
 
   toggleLayersPanel(): void {
-    this.layersPanelOpen.update((open) => !open);
+    this.layersPanelOpen.update((open) => {
+      const next = !open;
+      if (next) {
+        this.guideOpen.set(false);
+      }
+      return next;
+    });
   }
 
   setTelemetryBundle(bundle: TelemetryBundle): void {
@@ -288,6 +365,7 @@ export class EcoMapStore {
   }
 
   selectStation(station: StationTelemetry, coords: CursorCoordinates): void {
+    this.guideOpen.set(false);
     this.pinCoord.set([...station.coordLv95]);
     this.pinLabel.set(station.stationName);
     this.inspectorHeading.set(null);
@@ -301,6 +379,7 @@ export class EcoMapStore {
   }
 
   startIdentify(coords: CursorCoordinates): void {
+    this.guideOpen.set(false);
     this.pinCoord.set([coords.e, coords.n]);
     this.pinLabel.set(null);
     this.inspectorHeading.set(null);

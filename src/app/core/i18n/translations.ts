@@ -10,6 +10,25 @@ export interface MetricTranslation {
 
 export interface TranslationBundle {
   readonly pageTitle: string;
+  readonly brandSubtitle: string;
+  readonly guideToggleAria: string;
+  readonly guideTitle: string;
+  readonly guideSubtitle: string;
+  readonly guideCloseAria: string;
+  readonly guideBullets: {
+    readonly weatherTitle: string;
+    readonly weatherDesc: string;
+    readonly solarTitle: string;
+    readonly solarDesc: string;
+    readonly natureTitle: string;
+    readonly natureDesc: string;
+  };
+  readonly guideTryLabel: string;
+  readonly guideTourSolar: string;
+  readonly guideTourBln: string;
+  readonly guideTourWeather: string;
+  readonly guideStartCta: string;
+  readonly guideFooter: string;
   readonly mapRegionAria: string;
   readonly zoomInTip: string;
   readonly zoomOutTip: string;
@@ -146,6 +165,25 @@ export interface TranslationBundle {
 export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
   en: {
     pageTitle: 'SwissEcoLive — Swiss Environmental WebGIS (EPSG:2056)',
+    brandSubtitle: 'Live weather, roof solar & protected nature',
+    guideToggleAria: 'About SwissEcoLive & quick guide',
+    guideTitle: 'What is SwissEcoLive?',
+    guideSubtitle: 'Explore Switzerland’s live environment and renewable potential in one interactive map:',
+    guideCloseAria: 'Close quick guide',
+    guideBullets: {
+      weatherTitle: 'Live Weather (10 min)',
+      weatherDesc: 'Real-time MeteoSwiss stations: temp, wind, rain, solar radiation & fog risk.',
+      solarTitle: 'Roof Solar Potential',
+      solarDesc: 'Click any Swiss rooftop to estimate annual kWh, CHF value & households powered.',
+      natureTitle: 'Protected Nature',
+      natureDesc: 'Official BAFU landscapes (BLN), Swiss Parks, Forest Reserves & Neuchâtel biotopes.',
+    },
+    guideTryLabel: 'Try in 1 click:',
+    guideTourSolar: 'Inspect a Neuchâtel rooftop',
+    guideTourBln: 'Explore Creux du Van (BLN)',
+    guideTourWeather: 'View live Swiss weather',
+    guideStartCta: 'Start exploring',
+    guideFooter: '100% Swiss Open Geodata (swisstopo · MeteoSwiss · BFE · BAFU · SITN)',
     mapRegionAria: 'Interactive Swiss map in EPSG:2056',
     zoomInTip: 'Zoom in',
     zoomOutTip: 'Zoom out',
@@ -304,6 +342,25 @@ export const TRANSLATIONS: Record<Locale, TranslationBundle> = {
   },
   fr: {
     pageTitle: 'SwissEcoLive — WebGIS environnemental suisse (EPSG:2056)',
+    brandSubtitle: 'Météo en direct, potentiel solaire & nature protégée',
+    guideToggleAria: 'À propos de SwissEcoLive et guide rapide',
+    guideTitle: 'À quoi sert SwissEcoLive ?',
+    guideSubtitle: 'Explorez l’environnement suisse en direct et le potentiel solaire sur une seule carte :',
+    guideCloseAria: 'Fermer le guide rapide',
+    guideBullets: {
+      weatherTitle: 'Météo en direct (10 min)',
+      weatherDesc: 'Stations MétéoSuisse : température, vent, pluie, rayonnement et risque de brouillard.',
+      solarTitle: 'Potentiel solaire des toits',
+      solarDesc: 'Cliquez sur un bâtiment pour estimer kWh/an, valeur CHF et foyers couverts.',
+      natureTitle: 'Nature protégée',
+      natureDesc: 'Paysages IFP (OFEV), Parcs suisses, Réserves forestières et biotopes neuchâtelois.',
+    },
+    guideTryLabel: 'Essayer en 1 clic :',
+    guideTourSolar: 'Inspecter un toit à Neuchâtel',
+    guideTourBln: 'Explorer le Creux du Van (IFP)',
+    guideTourWeather: 'Voir la météo suisse en direct',
+    guideStartCta: 'Explorer la carte',
+    guideFooter: '100 % Open Geodata suisse (swisstopo · MétéoSuisse · OFEN · OFEV · SITN)',
     mapRegionAria: 'Carte interactive de la Suisse en EPSG:2056',
     zoomInTip: 'Zoomer',
     zoomOutTip: 'Dézoomer',
