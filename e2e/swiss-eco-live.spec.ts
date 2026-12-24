@@ -412,5 +412,13 @@ test.describe('SwissEcoLive E2E', () => {
     await page.keyboard.press('Escape');
     await expect(guide).toBeHidden();
     await expect(guideBtn).toBeFocused();
+
+    // Dragging the map immediately after dismissing guide must pan on the very first drag (onFocusOnly: false)
+    const urlBeforeDrag = page.url();
+    await page.mouse.move(640, 420);
+    await page.mouse.down();
+    await page.mouse.move(480, 320, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(() => page.url()).not.toBe(urlBeforeDrag);
   });
 });

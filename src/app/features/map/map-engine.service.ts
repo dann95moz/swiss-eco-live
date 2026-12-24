@@ -3,6 +3,7 @@ import { defaults as defaultControls } from 'ol/control/defaults';
 import ScaleLine from 'ol/control/ScaleLine';
 import Feature from 'ol/Feature';
 import Point from 'ol/geom/Point';
+import { defaults as defaultInteractions } from 'ol/interaction/defaults';
 import type TileLayer from 'ol/layer/Tile';
 import VectorLayer from 'ol/layer/Vector';
 import OlMap from 'ol/Map';
@@ -200,6 +201,7 @@ export class MapEngineService {
       target,
       layers: [...basemaps, ...overlays, this.stationsLayer, pinLayer],
       view,
+      interactions: defaultInteractions({ onFocusOnly: false }),
       controls: defaultControls({ attributionOptions: { collapsible: true } }).extend([
         new ScaleLine({ units: 'metric' }),
       ]),
