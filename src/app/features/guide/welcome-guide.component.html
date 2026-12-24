@@ -9,13 +9,14 @@
         type="button"
         class="welcome-close"
         [attr.aria-label]="store.t().guideCloseAria"
-        (click)="closeAndRestoreFocus()"
+        (click)="onDismissClick($event)"
       >
         ×
       </button>
     </div>
 
-    <ul class="welcome-list">
+    <div class="welcome-scroll">
+      <ul class="welcome-list">
       <li>
         <span class="welcome-icon" aria-hidden="true">🌡️</span>
         <div>
@@ -53,10 +54,11 @@
         </button>
       </div>
     </div>
+    </div>
 
     <div class="welcome-footer">
       <p class="welcome-source">{{ store.t().guideFooter }}</p>
-      <button type="button" class="welcome-cta" (click)="closeAndRestoreFocus()">
+      <button type="button" class="welcome-cta" (click)="onDismissClick($event)">
         {{ store.t().guideStartCta }}
       </button>
     </div>

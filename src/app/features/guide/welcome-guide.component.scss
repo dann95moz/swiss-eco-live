@@ -8,12 +8,9 @@
   inset-inline-end: 0.75rem;
   inline-size: min(22.5rem, calc(100dvw - 1.5rem));
   max-block-size: calc(100dvb - 10.5rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.875rem 1rem;
   background-color: var(--sel-surface);
   border: 1px solid var(--sel-border);
   border-radius: 0.875rem;
@@ -23,10 +20,25 @@
 }
 
 .welcome-head {
+  flex-shrink: 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
+  padding: 0.75rem 0.875rem 0.625rem;
+  border-block-end: 1px solid var(--sel-border);
+}
+
+.welcome-scroll {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.625rem 0.875rem;
 }
 
 .welcome-title {
@@ -136,11 +148,12 @@
 }
 
 .welcome-footer {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding-block-start: 0.5rem;
+  padding: 0.625rem 0.875rem;
   border-block-start: 1px solid var(--sel-border);
 }
 
@@ -153,15 +166,22 @@
 
 .welcome-cta {
   flex-shrink: 0;
-  padding: 0.4375rem 0.875rem;
+  min-block-size: 2.25rem;
+  padding: 0.5rem 1rem;
   font-family: var(--sel-font-sans);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--sel-accent-text);
   background-color: var(--sel-accent);
   border: 0;
   border-radius: 0.5rem;
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+.welcome-close,
+.tour-btn {
+  touch-action: manipulation;
 }
 
 @media (hover: hover) {
@@ -180,7 +200,13 @@
   .welcome-card {
     inset: auto 0.75rem 8.25rem;
     inline-size: auto;
-    max-block-size: min(44dvb, 18rem);
+    max-block-size: min(50dvb, 21rem);
+  }
+
+  .welcome-cta,
+  .welcome-close,
+  .tour-btn {
+    min-block-size: 2.75rem;
   }
 }
 

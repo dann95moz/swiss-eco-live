@@ -13,13 +13,18 @@ export class WelcomeGuideComponent {
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
     if (this.store.guideOpen()) {
-      this.closeAndRestoreFocus();
+      this.dismiss(true);
     }
   }
 
-  protected closeAndRestoreFocus(): void {
+  protected onDismissClick(event: MouseEvent): void {
+    // Only restore focus to ? button for keyboard activation (detail === 0), not mobile touch taps
+    this.dismiss(event.detail === 0);
+  }
+
+  private dismiss(restoreFocus: boolean): void {
     this.store.dismissGuide();
-    if (typeof document !== 'undefined') {
+    if (restoreFocus && typeof document !== 'undefined') {
       queueMicrotask(() => document.getElementById('guide-toggle-btn')?.focus());
     }
   }
