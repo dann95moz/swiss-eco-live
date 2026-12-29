@@ -1,29 +1,29 @@
 {
-  "generated_at_utc": "2026-12-29T07:12:21Z",
+  "generated_at_utc": "2026-12-29T19:59:46Z",
   "crs": "EPSG:2056",
   "national": {
     "meteo_station_count": 300,
     "hydro_station_count": 80,
     "stations_in_bln_count": 48,
-    "fog_risk_station_count": 82,
+    "fog_risk_station_count": 39,
     "wet_station_count": 0,
-    "temp_mean_c": 1.2,
-    "temp_min_c": -13.9,
-    "temp_max_c": 7.1,
-    "max_wind_kmh": 42.1,
-    "max_solar_wm2": 6.0
+    "temp_mean_c": 1.5,
+    "temp_min_c": -12.3,
+    "temp_max_c": 7.6,
+    "max_wind_kmh": 51.1,
+    "max_solar_wm2": 5.0
   },
   "neuchatel_region": {
     "nearest_station_id": "NEU",
     "station_name": "Neuchâtel",
-    "temp_c": 6.2,
+    "temp_c": 7.1,
     "solar_wm2": 0.0,
     "precip_mm": 0.0,
-    "wind_kmh": 6.8,
-    "humidity_pct": 83.5,
-    "dew_point_c": 3.6,
+    "wind_kmh": 9.0,
+    "humidity_pct": 60.7,
+    "dew_point_c": 0.0,
     "fog_risk": false,
-    "temp_anomaly_c": 1.49,
+    "temp_anomaly_c": 1.69,
     "distance_to_bln_m": 3928
   }
 }
